@@ -121,7 +121,7 @@ const DEF_CATS=[
   {id:'monitor',name:'شاشات',icon:'🖥️'},{id:'other',name:'أخرى',icon:'📦'}
 ];
 const NAV=[['home','🏠','الأجهزة'],['reports','📊','التقارير'],['emps','👥','الموظفون'],['audit','✅','الجرد'],['settings','⚙️','الإعدادات']];
-const S={view:'home',f:{q:'',cat:'',status:''},user:null,isAdmin:false,userLabel:'',ready:false,catsLoaded:false,detailEl:null,detailId:null,logs:[]};
+const S={view:'home',f:{q:'',cat:'',status:''},user:null,isAdmin:false,canOp:false,userLabel:'',ready:false,catsLoaded:false,detailEl:null,detailId:null,logs:[]};
 let Store,gateMsg='';
 
 /* ---------------- أدوات ---------------- */
@@ -166,11 +166,13 @@ function viewSrc(src){layer(`<img src="${src}" style="width:100%;border-radius:8
 /* ---------------- المستخدم الحالي ---------------- */
 function setUser(u){
   S.user=u?{id:u.id,name:u.name||u.email,email:u.email,role:u.role}:null;
-  S.isAdmin=!!u&&u.role==='admin';S.userLabel=u?(u.name||u.email):'';
+  S.isAdmin=!!u&&u.role==='admin';
+  S.canOp=!!u&&(u.role==='admin'||u.role==='operator'); /* مشغّل: تسليم واستلام فقط */
+  S.userLabel=u?(u.name||u.email):'';
 }
 function resetSession(){
   layers.slice().forEach(l=>closeLayer(l.el));
-  S.detailEl=null;S.ready=false;S.catsLoaded=false;S.isAdmin=false;S.user=null;S.userLabel='';S.view='home';S.f={q:'',cat:'',status:''};
+  S.detailEl=null;S.ready=false;S.catsLoaded=false;S.isAdmin=false;S.canOp=false;S.user=null;S.userLabel='';S.view='home';S.f={q:'',cat:'',status:''};
   if(Store===FB)Object.assign(FB.data,{devices:[],employees:[],categories:[],audits:[],settings:{},users:[]});
   const m=$('#main');delete m.dataset.v;m.innerHTML='<p class="muted c">جاري التحميل…</p>';
 }
@@ -199,7 +201,7 @@ const LS={
   async login(em,pw){
     const h=await sha(pw),u=this.d.users.find(x=>x.email.toLowerCase()===em.toLowerCase());
     if(!u||u.passHash!==h)throw{code:'bad'};
-    localStorage.setItem('dm_sess',u.id);setUser(u);this.cb();
+    localStorage.setItem('dm_sess',u.id);setUser(u);S.ready=true;S.catsLoaded=true;this.cb();
   },
   logout(){localStorage.removeItem('dm_sess');resetSession();showGate()},
   async addUser(name,email,pass,role){
@@ -227,7 +229,8 @@ const FB={
     try{const s=await this.db.collection('users').doc(u.uid).get();prof=s.exists?s.data():null}catch(e){failed=true}
     const root=ROOT_ADMINS.map(x=>x.toLowerCase()).includes((u.email||'').toLowerCase());
     if(!prof&&!root){gateMsg=failed?'⚠️ تعذر التحقق من الحساب، تأكد من الاتصال بالإنترنت وحاول مجدداً.':'⛔ هذا الحساب غير مفعّل. تواصل مع الأدمن.';this.auth.signOut();return}
-    setUser({id:u.uid,name:(prof&&prof.name)||u.email,email:u.email,role:(root||(prof&&prof.role)==='admin')?'admin':'viewer'});
+    const pr=prof&&prof.role;
+    setUser({id:u.uid,name:(prof&&prof.name)||u.email,email:u.email,role:(root||pr==='admin')?'admin':(pr==='operator'?'operator':'viewer')});
     hideGate();this.start();
   },
   start(){
@@ -320,7 +323,7 @@ async function logout(){if(!confirm('تسجيل الخروج؟'))return;await St
 function stats(){const D=Store.data.devices,n=s=>D.filter(d=>d.status===s).length;return{total:D.length,available:n('available'),assigned:n('assigned'),faulty:n('faulty'),maintenance:n('maintenance')}}
 function chrome(){
   $('#nav').innerHTML=NAV.map(([k,i,t])=>`<button class="${S.view===k?'on':''}" onclick="go('${k}')"><span>${i}</span>${t}</button>`).join('');
-  $('#who').textContent=S.user?(S.isAdmin?'👑 ':'👁️ ')+S.userLabel:'';
+  $('#who').textContent=S.user?(S.isAdmin?'👑 ':S.canOp?'🧑‍💼 ':'👁️ ')+S.userLabel:'';
   $('#fab').style.display=(S.isAdmin&&S.view==='home')?'flex':'none';
 }
 const VIEWS={home:{h:()=>homeHTML(),a:()=>refreshHome()},reports:{h:()=>reportsHTML(),a:()=>drawCharts()},emps:{h:()=>empsHTML()},audit:{h:()=>auditHTML(),a:()=>paintAudit()},settings:{h:()=>settingsHTML()}};
@@ -350,7 +353,7 @@ function go(v){S.view=v;render()}
 function homeHTML(){return`<div id="alerts"></div><div class="stats" id="stats"></div>
 <input id="q" class="inp" placeholder="🔍 بحث بالموديل / السيريال / المستلم (يقبل قارئ الباركود)" value="${esc(S.f.q)}" oninput="S.f.q=this.value;refreshList()">
 ${S.isAdmin?'<button class="btn sm gray" style="margin:0 0 6px" onclick="openImport()">📥 استيراد من Excel</button>':''}
-<div class="chips" id="chips"></div><div id="list"></div>`}
+<div id="sum"></div><div class="chips" id="chips"></div><div id="list"></div>`}
 function refreshHome(){
   const s=stats(),items=[['','الكل',s.total,'#475569'],['available','غير مسلّمة',s.available,ST.available.color],['assigned','مستلمة',s.assigned,ST.assigned.color],['faulty','معطلة',s.faulty,ST.faulty.color],['maintenance','في الصيانة',s.maintenance,ST.maintenance.color]];
   $('#stats').innerHTML=items.map(([k,l,n,c])=>`<div class="stat ${S.f.status===k?'on':''}" style="--c:${c}" onclick="setStatusFilter('${k}')"><b>${n}</b><span>${l}</span></div>`).join('');
@@ -361,9 +364,44 @@ function refreshHome(){
 }
 function setStatusFilter(k){S.f.status=(k&&S.f.status===k)?'':k;refreshHome()}
 function setCat(id){S.f.cat=(id&&S.f.cat===id)?'':id;refreshHome()}
+
+/* ---------- إحصاء الأجهزة المستلمة لكل فرد / قسم ---------- */
+const norm=s=>String(s??'').trim().toLowerCase();
+function empOf(d){
+  const E=Store.data.employees;
+  return E.find(e=>d.receiverId&&e.id===d.receiverId)||E.find(e=>norm(e.name)&&norm(e.name)===norm(d.receiverName));
+}
+function deptStats(){
+  const m=new Map();
+  Store.data.employees.forEach(e=>{const k=String(e.dept||'').trim();if(!k)return;const o=m.get(k)||{emps:0,n:0};o.emps++;m.set(k,o)});
+  Store.data.devices.forEach(d=>{
+    if(d.status!=='assigned')return;
+    const e=empOf(d),k=e?String(e.dept||'').trim():'';
+    if(k&&m.has(k))m.get(k).n++;
+  });
+  return m;
+}
+function searchSummary(){
+  const t=norm(S.f.q);if(!t)return'';
+  const E=Store.data.employees,A=Store.data.devices.filter(d=>d.status==='assigned'),ppl=new Map();
+  E.forEach(e=>{if(norm(e.name).includes(t))ppl.set('e'+e.id,{name:e.name,dept:e.dept,n:0})});
+  A.forEach(d=>{
+    const e=empOf(d),k=e?'e'+e.id:'n'+norm(d.receiverName);
+    if(ppl.has(k))ppl.get(k).n++;
+    else if(!e&&norm(d.receiverName).includes(t))ppl.set(k,{name:d.receiverName,dept:'',n:1});
+  });
+  const dep=[...deptStats()].filter(([k])=>norm(k).includes(t));
+  const F=filtered(),asg=F.filter(d=>d.status==='assigned').length;
+  const row=(ico,name,sub,n)=>`<div class="kv"><span style="color:inherit">${ico} ${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span><b style="color:${n?ST.assigned.color:'#94a3b8'}">${n} جهاز مستلم</b></div>`;
+  const P=[...ppl.values()];
+  return`<div class="card"><b>📊 نتيجة البحث: ${F.length} جهاز (منها ${asg} مستلم)</b>`+
+    dep.map(([k,o])=>row('🏢','قسم '+k,o.emps+' موظف',o.n)).join('')+
+    P.slice(0,8).map(p=>row('👤',p.name,p.dept,p.n)).join('')+
+    (P.length>8?`<small>… و${P.length-8} آخرين</small>`:'')+`</div>`;
+}
 function filtered(){const{q,cat:c,status}=S.f,t=q.trim().toLowerCase();
-  return Store.data.devices.filter(d=>(!c||d.categoryId===c)&&(!status||d.status===status)&&(!t||[d.model,d.serial,d.receiverName,d.notes].some(x=>String(x||'').toLowerCase().includes(t)))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))}
-function refreshList(){$('#list').innerHTML=filtered().map(cardHTML).join('')||'<p class="muted c" style="padding:30px">لا توجد أجهزة</p>'}
+  return Store.data.devices.filter(d=>(!c||d.categoryId===c)&&(!status||d.status===status)&&(!t||[d.model,d.serial,d.receiverName,d.notes,d.status==='assigned'?(empOf(d)||{}).dept:''].some(x=>String(x||'').toLowerCase().includes(t)))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))}
+function refreshList(){const sm=$('#sum');if(sm)sm.innerHTML=searchSummary();$('#list').innerHTML=filtered().map(cardHTML).join('')||'<p class="muted c" style="padding:30px">لا توجد أجهزة</p>'}
 function cardHTML(d){
   const st=ST[d.status],c=cat(d.categoryId);let info='';
   if(d.status==='assigned')info=`👤 ${esc(d.receiverName)} — ${fmt(d.statusDate)}`;else if(d.statusDate)info=`${st.dateLabel}: ${fmt(d.statusDate)}`;
@@ -397,10 +435,12 @@ function openDetail(id){
 function warr(d){if(!d.warrantyEnd)return'';const l=daysLeft(d.warrantyEnd),c=l<0?'#7c3aed':l<=30?'#ca8a04':'inherit';
   return`<span style="color:${c}">${esc(d.warrantyEnd)}${l<0?' (منتهي)':l<=30?` (باقي ${l} يوم)`:''}</span>`}
 function actionsHTML(d){
-  if(!S.isAdmin)return'<p class="muted c">👁️ حسابك للمشاهدة فقط — التعديل للأدمن</p>';
+  if(!S.canOp)return'<p class="muted c">👁️ حسابك للمشاهدة فقط — التعديل للأدمن</p>';
   const b=(t,c,f)=>`<button class="btn" style="--c:${c}" onclick="${f}">${t}</button>`,i=`'${d.id}'`;let h='';
   if(d.status==='available')h+=b('📤 تسليم الجهاز',ST.assigned.color,`openAssign(${i})`);
   if(d.status==='assigned')h+=b('📥 إرجاع الجهاز',ST.available.color,`doReturn(${i})`)+b('🧾 طباعة إيصال الاستلام','#475569',`printReceipt(${i})`);
+  /* المشغّل: تسليم واستلام فقط */
+  if(!S.isAdmin)return h||'<p class="muted c">لا توجد عمليات متاحة لك على هذا الجهاز (تغيير الحالة للأدمن)</p>';
   if(d.status==='faulty'||d.status==='maintenance')h+=b('✅ عودة للخدمة',ST.available.color,`doBack(${i})`);
   if(d.status!=='faulty')h+=b('⚠️ تسجيل كمعطل',ST.faulty.color,`openNote(${i},'faulty')`);
   if(d.status!=='maintenance')h+=b('🛠️ إرسال للصيانة',ST.maintenance.color,`openNote(${i},'maintenance')`);
@@ -431,6 +471,9 @@ function paintLogs(){const b=S.detailEl&&S.detailEl.querySelector('#logs');if(!b
 
 /* ---------- تغيير الحالات ---------- */
 function setStatus(d,status,patch,action,details,extra={},when){
+  if(!S.canOp)return toast('⛔ لا تملك صلاحية تنفيذ هذه العملية');
+  /* المشغّل: يسلّم ويستلم فقط (متاح ⇄ مسلّم)، ولا يتعامل مع المعطل أو الصيانة */
+  if(!S.isAdmin&&(!['available','assigned'].includes(status)||!['available','assigned'].includes(d.status)))return toast('⛔ هذه العملية للأدمن فقط');
   const t=when||Date.now();
   Store.put('devices',{...d,status,statusDate:t,statusNote:'',receiverName:'',receiverPhone:'',receiverJob:'',receiverId:'',signature:'',...patch});
   Store.addLog({deviceId:d.id,action,details,date:t,by:S.userLabel,...extra});
@@ -450,7 +493,7 @@ function openAssign(id){
   <label>اختر موظفاً (أو أدخل بيانات مستلم آخر يدوياً)</label>
   <select id="a_emp" onchange="pickEmp(this)"><option value="">— إدخال يدوي —</option>${E.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select>
   <input id="a_name" class="inp" placeholder="اسم المستلم *"><input id="a_phone" class="inp" type="tel" placeholder="رقم الهاتف"><input id="a_job" class="inp" placeholder="الرقم الوظيفي">
-  <label><input type="checkbox" id="a_save"> حفظ في قائمة الموظفين</label><br>
+  ${S.isAdmin?'<label><input type="checkbox" id="a_save"> حفظ في قائمة الموظفين</label><br>':''}
   <label>تاريخ ووقت الاستلام</label><input id="a_date" class="inp" type="datetime-local" value="${nowLocal()}">
   <label>ملاحظة عن حالة الجهاز عند التسليم</label><input id="a_note" class="inp">
   <label>توقيع المستلم</label><canvas id="a_sig" class="sig" width="360" height="140"></canvas>
@@ -465,23 +508,24 @@ function doAssign(id,b){
   if(!name)return toast('أدخل اسم المستلم');
   const phone=g('#a_phone').value.trim(),job=g('#a_job').value.trim(),note=g('#a_note').value.trim();
   let empId=g('#a_emp').value;
-  if(!empId&&g('#a_save').checked){empId=uid();Store.put('employees',{id:empId,name,phone,jobId:job,dept:''})}
+  if(!empId&&S.isAdmin&&g('#a_save')&&g('#a_save').checked){empId=uid();Store.put('employees',{id:empId,name,phone,jobId:job,dept:''})}
   const sg=sig.isEmpty()?'':sig.data();
   setStatus(dev(id),'assigned',{receiverName:name,receiverPhone:phone,receiverJob:job,receiverId:empId,signature:sg},'تسليم',`سُلّم إلى ${name}`+(note?` — ${note}`:''),{signature:sg},parseLocal(g('#a_date').value));
   closeLayer(el);toast('تم التسليم 🔴');
 }
 function doReturn(id){const d=dev(id);if(!confirm(`إرجاع الجهاز من ${d.receiverName}؟`))return;setStatus(d,'available',{},'إرجاع',`أُرجع من ${d.receiverName}`);toast('تم الإرجاع 🟢')}
-function doBack(id){if(!confirm('إعادة الجهاز للخدمة؟'))return;setStatus(dev(id),'available',{},'عودة للخدمة','عاد الجهاز للخدمة');toast('عاد للخدمة 🟢')}
+function doBack(id){if(!S.isAdmin)return;if(!confirm('إعادة الجهاز للخدمة؟'))return;setStatus(dev(id),'available',{},'عودة للخدمة','عاد الجهاز للخدمة');toast('عاد للخدمة 🟢')}
 function openNote(id,status){
   const s=ST[status],f=status==='faulty';
   layer(`<h3>${f?'⚠️ تسجيل عطل':'🛠️ إرسال للصيانة'}</h3><label>${f?'وصف العطل':'سبب / جهة الصيانة'}</label><textarea id="n_txt"></textarea><label>${s.dateLabel}</label><input id="n_date" class="inp" type="datetime-local" value="${nowLocal()}"><button class="btn" style="--c:${s.color}" onclick="doNote('${id}','${status}',this)">تأكيد</button><button class="btn gray" onclick="cl(this)">إلغاء</button>`);
 }
 function doNote(id,status,b){
+  if(!S.isAdmin)return;
   const el=b.closest('.ov'),txt=el.querySelector('#n_txt').value.trim(),f=status==='faulty';
   setStatus(dev(id),status,{statusNote:txt},f?'تعطل':'صيانة',txt||(f?'تم تسجيل العطل':'أُرسل للصيانة'),{},parseLocal(el.querySelector('#n_date').value));
   closeLayer(el);toast('تم التسجيل');
 }
-function delDevice(id){const d=dev(id);if(!confirm(`حذف ${d.model} وسجله بالكامل؟`))return;closeLayer(S.detailEl);Store.del('devices',id);toast('تم الحذف')}
+function delDevice(id){if(!S.isAdmin)return;const d=dev(id);if(!confirm(`حذف ${d.model} وسجله بالكامل؟`))return;closeLayer(S.detailEl);Store.del('devices',id);toast('تم الحذف')}
 
 /* ---------- إضافة / تعديل جهاز ---------- */
 function openDeviceForm(id){
@@ -504,6 +548,7 @@ function catChange(sel){
   sel.add(new Option(icon+' '+name.trim(),id),sel.options[sel.options.length-1]);sel.value=id;
 }
 function saveDevice(id,b){
+  if(!S.isAdmin)return;
   const el=b.closest('.ov'),g=s=>el.querySelector(s).value.trim();
   const model=g('#f_model'),serial=g('#f_serial'),categoryId=g('#f_cat');
   if(!model||!serial)return toast('الموديل والسيريال مطلوبان');
@@ -662,6 +707,7 @@ function paintImport(box){
   ${n('new')+n('dup')?`<button class="btn" style="--c:#16a34a" onclick="doImport(this)">✅ تنفيذ الاستيراد</button>`:''}`;
 }
 function doImport(b){
+  if(!S.isAdmin)return;
   const el=b.closest('.ov'),r=el.querySelector('input[name=imode]:checked'),mode=r?r.value:'skip';
   ensureCats();
   const cats=[...getCats()];
@@ -699,11 +745,95 @@ function doImport(b){
   closeLayer(el);toast(`تم: ${added} جديد، ${upd} محدّث، ${skip} متخطى`);
 }
 
+/* ---------- استيراد الموظفين من Excel ---------- */
+const ECOLN={
+  name:['الاسم','اسم الموظف','الموظف','name','employee'],
+  phone:['الهاتف','رقم الهاتف','الجوال','phone','mobile'],
+  job:['الرقم الوظيفي','رقم الموظف','job','job id'],
+  dept:['القسم','الإدارة','الادارة','department','dept']
+};
+Object.keys(ECOLN).forEach(k=>ECOLN[k]=ECOLN[k].map(nrm));
+let IMPE=[];
+function openImportEmps(){
+  if(!S.isAdmin)return;
+  layer(`<h3>👥 استيراد الموظفين من Excel</h3>
+  <p class="muted" style="font-size:13px">ملف Excel (xlsx / xls) أو CSV، والصف الأول عناوين الأعمدة.<br>المطلوب: <b>الاسم</b>. الاختياري: الهاتف، الرقم الوظيفي، القسم.<br>الموظف الموجود مسبقاً يُعرف بالرقم الوظيفي (أو بالاسم إن لم يوجد رقم).<br>💡 نسّق عمودي الهاتف والرقم الوظيفي كـ «نص» حتى لا تضيع الأصفار من بدايتها.</p>
+  <button class="btn gray" onclick="empTemplate()">⬇️ تنزيل قالب Excel جاهز</button>
+  <input type="file" class="inp" accept=".xlsx,.xls,.csv" onchange="readImportEmps(this)">
+  <div id="impe"></div><button class="btn gray" onclick="cl(this)">إغلاق</button>`);
+}
+function empTemplate(){
+  if(typeof XLSX==='undefined')return toast('مكتبة Excel غير محمّلة');
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([{'الاسم':'أحمد محمد','الهاتف':'91234567','الرقم الوظيفي':'1001','القسم':'المبيعات'}]),'الموظفون');
+  XLSX.writeFile(wb,'employees-template.xlsx');
+}
+async function readImportEmps(inp){
+  const f=inp.files[0];if(!f)return;
+  if(typeof XLSX==='undefined')return toast('مكتبة Excel غير محمّلة (تحتاج إنترنت)');
+  const box=inp.closest('.ov').querySelector('#impe');box.innerHTML='<p class="muted">جاري القراءة…</p>';
+  let raw;
+  try{
+    const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{type:'array'});
+    raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  }catch(e){box.innerHTML='';return toast('❌ تعذر قراءة الملف')}
+  raw=raw.filter(r=>Object.values(r).some(v=>String(v).trim()!==''));
+  if(!raw.length){box.innerHTML='<p class="muted">الملف فارغ</p>';return}
+  const map={};
+  Object.keys(raw[0]).forEach(h=>{const n=nrm(h);for(const k in ECOLN)if(map[k]==null&&ECOLN[k].includes(n)){map[k]=h;break}});
+  if(map.name==null){
+    box.innerHTML=`<p style="color:#dc2626">❌ لم أجد عمود «الاسم». الأعمدة الموجودة: ${Object.keys(raw[0]).map(esc).join('، ')}</p>`;return}
+  const byJob=new Map(),byName=new Map(),seen=new Set();
+  Store.data.employees.forEach(e=>{if(e.jobId)byJob.set(norm(e.jobId),e);byName.set(norm(e.name),e)});
+  const s=(r,k)=>map[k]==null?'':String(r[map[k]]??'').trim();
+  IMPE=[];
+  raw.forEach((r,i)=>{
+    const it={n:i+2,name:s(r,'name'),phone:s(r,'phone'),job:s(r,'job'),dept:s(r,'dept')};
+    const key=it.job?'j'+norm(it.job):'n'+norm(it.name);
+    if(!it.name){it.state='bad';it.why='الاسم فارغ'}
+    else if(seen.has(key)){it.state='bad';it.why='مكرر داخل الملف'}
+    else{seen.add(key);const o=(it.job&&byJob.get(norm(it.job)))||byName.get(norm(it.name));if(o){it.state='dup';it.old=o}else it.state='new'}
+    IMPE.push(it);
+  });
+  paintImportEmps(box);
+}
+function paintImportEmps(box){
+  const n=c=>IMPE.filter(x=>x.state===c).length,bad=IMPE.filter(x=>x.state==='bad'),lbl={new:'✅ جديد',dup:'🔁 موجود',bad:'❌ مرفوض'};
+  box.innerHTML=`<div class="card"><div class="kv"><span>✅ موظفون جدد</span><b>${n('new')}</b></div><div class="kv"><span>🔁 موجودون مسبقاً</span><b>${n('dup')}</b></div><div class="kv"><span>❌ صفوف غير صالحة</span><b>${bad.length}</b></div></div>
+  ${bad.length?`<div class="card" style="font-size:12px;color:#dc2626">${bad.slice(0,8).map(x=>`صف ${x.n}: ${x.why}`).join('<br>')}${bad.length>8?'<br>…':''}</div>`:''}
+  ${n('dup')?`<label>الموظفون الموجودون مسبقاً:</label>
+  <label style="display:block;color:inherit"><input type="radio" name="emode" value="skip" checked> تخطيهم (لا تغيير)</label>
+  <label style="display:block;color:inherit"><input type="radio" name="emode" value="update"> تحديث بياناتهم (الاسم، الهاتف، الرقم الوظيفي، القسم)</label>`:''}
+  <div style="overflow-x:auto"><table class="t"><tr><th>صف</th><th>الاسم</th><th>الرقم الوظيفي</th><th>القسم</th><th>النتيجة</th></tr>${IMPE.slice(0,6).map(x=>`<tr><td>${x.n}</td><td>${esc(x.name)}</td><td>${esc(x.job)}</td><td>${esc(x.dept)}</td><td>${lbl[x.state]}</td></tr>`).join('')}</table></div>
+  <p class="muted" style="font-size:12px">معاينة أول 6 صفوف من ${IMPE.length}</p>
+  ${n('new')+n('dup')?`<button class="btn" style="--c:#16a34a" onclick="doImportEmps(this)">✅ تنفيذ الاستيراد</button>`:''}`;
+}
+function doImportEmps(b){
+  if(!S.isAdmin)return;
+  const el=b.closest('.ov'),r=el.querySelector('input[name=emode]:checked'),mode=r?r.value:'skip';
+  let added=0,upd=0,skip=0;
+  Store.batch(()=>{
+    IMPE.forEach(it=>{
+      if(it.state==='bad')return;
+      if(it.state==='dup'){
+        if(mode!=='update'){skip++;return}
+        const o=it.old;
+        Store.put('employees',{...o,name:it.name,phone:it.phone||o.phone||'',jobId:it.job||o.jobId||'',dept:it.dept||o.dept||''});
+        upd++;return;
+      }
+      Store.put('employees',{id:uid(),name:it.name,phone:it.phone,jobId:it.job,dept:it.dept});added++;
+    });
+  });
+  closeLayer(el);toast(`تم: ${added} جديد، ${upd} محدّث، ${skip} متخطى`);
+}
+
 /* ---------- الموظفون ---------- */
 const held=e=>Store.data.devices.filter(d=>d.status==='assigned'&&(d.receiverId===e.id||(!d.receiverId&&d.receiverName===e.name)));
 function empsHTML(){
   const E=Store.data.employees.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-  return`<div class="row"><h3 class="grow">👥 الموظفون (${E.length})</h3>${S.isAdmin?'<button class="btn sm" onclick="openEmpForm(\'\')">＋ موظف</button>':''}</div>`+
+  const DS=[...deptStats()];
+  return`<div class="row"><h3 class="grow">👥 الموظفون (${E.length})</h3>${S.isAdmin?'<button class="btn sm gray" onclick="openImportEmps()">📥 Excel</button><button class="btn sm" onclick="openEmpForm(\'\')">＋ موظف</button>':''}</div>`+
+  (DS.length?`<div class="card"><b>🏢 الأقسام</b>${DS.map(([k,o])=>`<div class="kv"><span style="color:inherit">${esc(k)}<small>${o.emps} موظف</small></span><b style="color:${o.n?ST.assigned.color:'#94a3b8'}">${o.n} جهاز مستلم</b></div>`).join('')}</div>`:'')+
   (E.map(e=>{const n=held(e).length;return`<div class="card row" style="cursor:pointer" onclick="openEmp('${e.id}')"><div class="ico">👤</div><div class="grow"><b>${esc(e.name)}</b><small>${esc(e.jobId)} ${esc(e.dept)} ${esc(e.phone)}</small></div><span class="badge" style="background:${n?ST.assigned.color:'#94a3b8'}">${n} جهاز</span></div>`}).join('')||'<p class="muted c">لا يوجد موظفون</p>');
 }
 function openEmp(id){
@@ -719,9 +849,9 @@ function openEmpForm(id,b){
   layer(`<h3>${id?'تعديل موظف':'إضافة موظف'}</h3><input id="e_name" class="inp" placeholder="الاسم *" value="${esc(e.name)}"><input id="e_phone" class="inp" type="tel" placeholder="الهاتف" value="${esc(e.phone)}"><input id="e_job" class="inp" placeholder="الرقم الوظيفي" value="${esc(e.jobId)}"><input id="e_dept" class="inp" placeholder="القسم" value="${esc(e.dept)}">
   <button class="btn" onclick="saveEmp('${id}',this)">حفظ</button><button class="btn gray" onclick="cl(this)">إلغاء</button>`);
 }
-function saveEmp(id,b){const el=b.closest('.ov'),g=s=>el.querySelector(s).value.trim(),name=g('#e_name');if(!name)return toast('الاسم مطلوب');
+function saveEmp(id,b){if(!S.isAdmin)return;const el=b.closest('.ov'),g=s=>el.querySelector(s).value.trim(),name=g('#e_name');if(!name)return toast('الاسم مطلوب');
   Store.put('employees',{id:id||uid(),name,phone:g('#e_phone'),jobId:g('#e_job'),dept:g('#e_dept')});closeLayer(el);toast('تم الحفظ ✔')}
-function delEmp(id,b){const e=Store.data.employees.find(x=>x.id===id);if(held(e).length)return toast('لا يمكن الحذف: بحوزته أجهزة');if(!confirm('حذف الموظف؟'))return;Store.del('employees',id);cl(b)}
+function delEmp(id,b){if(!S.isAdmin)return;const e=Store.data.employees.find(x=>x.id===id);if(held(e).length)return toast('لا يمكن الحذف: بحوزته أجهزة');if(!confirm('حذف الموظف؟'))return;Store.del('employees',id);cl(b)}
 function printCustody(id){
   const e=Store.data.employees.find(x=>x.id===id);
   printHTML('كشف عهدة',`<h2>كشف عهدة — ${esc(e.name)}</h2><p>الرقم الوظيفي: ${esc(e.jobId)} | القسم: ${esc(e.dept)}</p><table><tr><th>الفئة</th><th>الموديل</th><th>السيريال</th><th>تاريخ الاستلام</th></tr>${held(e).map(d=>`<tr><td>${esc(cat(d.categoryId).name)}</td><td>${esc(d.model)}</td><td>${esc(d.serial)}</td><td>${fmt(d.statusDate)}</td></tr>`).join('')}</table><br><br><p>توقيع الموظف: ................</p>`);
@@ -766,8 +896,8 @@ function printAuditObj(a){
 /* ---------- المستخدمون ---------- */
 function usersCard(){
   const U=Store.data.users||[];
-  return`<div class="card"><b>🔑 المستخدمون والصلاحيات</b><p class="muted" style="font-size:13px">👑 أدمن: تعديل كامل &nbsp; 👁️ مشاهد: عرض فقط</p>`+
-  U.map(u=>`<div class="kv"><span style="color:inherit">${u.role==='admin'?'👑':'👁️'} ${esc(u.name)}<small>${esc(u.email)}</small></span><span><button class="btn sm gray" style="margin:0;padding:4px 10px" onclick="resetUserPw('${u.id}')" title="كلمة المرور">🔑</button> <button class="btn sm" style="--c:#dc2626;margin:0;padding:4px 10px" onclick="delUser('${u.id}')">🗑️</button></span></div>`).join('')+
+  return`<div class="card"><b>🔑 المستخدمون والصلاحيات</b><p class="muted" style="font-size:13px">👑 أدمن: تعديل كامل &nbsp; 🧑‍💼 مشغّل: تسليم واستلام فقط &nbsp; 👁️ مشاهد: عرض فقط</p>`+
+  U.map(u=>`<div class="kv"><span style="color:inherit">${u.role==='admin'?'👑':u.role==='operator'?'🧑‍💼':'👁️'} ${esc(u.name)}<small>${esc(u.email)}</small></span><span><button class="btn sm gray" style="margin:0;padding:4px 10px" onclick="resetUserPw('${u.id}')" title="كلمة المرور">🔑</button> <button class="btn sm" style="--c:#dc2626;margin:0;padding:4px 10px" onclick="delUser('${u.id}')">🗑️</button></span></div>`).join('')+
   `<button class="btn sm" style="margin-top:8px" onclick="openUserForm()">＋ إضافة مستخدم</button></div>`;
 }
 function openUserForm(){
@@ -775,7 +905,7 @@ function openUserForm(){
   layer(`<h3>➕ إضافة مستخدم</h3><input id="u_name" class="inp" placeholder="الاسم *">
   <input id="u_em" class="inp" ${cloud?'type="email" inputmode="email"':''} placeholder="${cloud?'البريد الإلكتروني *':'اسم المستخدم *'}" autocapitalize="none">
   <input id="u_pw" class="inp" placeholder="كلمة المرور (${cloud?6:4} أحرف على الأقل) *" autocomplete="off">
-  <label>الصلاحية</label><select id="u_role"><option value="viewer">👁️ مشاهد (عرض فقط)</option><option value="admin">👑 أدمن (تعديل كامل)</option></select>
+  <label>الصلاحية</label><select id="u_role"><option value="viewer">👁️ مشاهد (عرض فقط)</option><option value="operator">🧑‍💼 مشغّل (تسليم واستلام فقط)</option><option value="admin">👑 أدمن (تعديل كامل)</option></select>
   <button class="btn" onclick="doAddUser(this)">حفظ</button><button class="btn gray" onclick="cl(this)">إلغاء</button>`);
 }
 function addUserMsg(e){
@@ -821,19 +951,19 @@ function settingsHTML(){
   return`<div class="card"><b>👤 حسابي</b>
     <div class="kv"><span>الاسم</span><span>${esc(S.user.name)}</span></div>
     <div class="kv"><span>${cloud?'البريد':'المستخدم'}</span><span>${esc(S.user.email)}</span></div>
-    <div class="kv"><span>الصلاحية</span><span>${ad?'👑 أدمن':'👁️ مشاهد (عرض فقط)'}</span></div>
+    <div class="kv"><span>الصلاحية</span><span>${ad?'👑 أدمن':S.canOp?'🧑‍💼 مشغّل (تسليم واستلام)':'👁️ مشاهد (عرض فقط)'}</span></div>
     <div class="kv"><span>الوضع</span><span>${cloud?'☁️ سحابي':'💾 محلي'}</span></div>
     <button class="btn gray" onclick="changeMyPass()">🔑 تغيير كلمة المرور</button>
     <button class="btn" style="--c:#dc2626" onclick="logout()">🚪 تسجيل الخروج</button></div>
   ${ad?usersCard():''}
-  <div class="card"><b>🗂️ فئات الأجهزة</b>${getCats().map(c=>`<div class="kv"><span>${c.icon} ${esc(c.name)} (${Store.data.devices.filter(d=>d.categoryId===c.id).length})</span>${ad?`<button class="btn sm gray" style="margin:0;padding:4px 10px" onclick="delCat('${c.id}')">حذف</button>`:''}</div>`).join('')}
-    ${ad?'<button class="btn sm" onclick="newCat()">＋ إضافة فئة جديدة (جهاز لوحي، شاشة…)</button>':''}</div>
-  <div class="card"><b>🔔 حدود التنبيهات (بالأيام)</b>
+  ${ad?`<div class="card"><b>🗂️ فئات الأجهزة</b>${getCats().map(c=>`<div class="kv"><span>${c.icon} ${esc(c.name)} (${Store.data.devices.filter(d=>d.categoryId===c.id).length})</span>${ad?`<button class="btn sm gray" style="margin:0;padding:4px 10px" onclick="delCat('${c.id}')">حذف</button>`:''}</div>`).join('')}
+    ${ad?'<button class="btn sm" onclick="newCat()">＋ إضافة فئة جديدة (جهاز لوحي، شاشة…)</button>':''}</div>`:''}
+  ${ad?`<div class="card"><b>🔔 حدود التنبيهات (بالأيام)</b>
     <label>الصيانة أطول من</label><input id="s_m" class="inp" type="number" value="${s.maintDays||14}" ${dis}>
     <label>جهاز مع موظف أطول من</label><input id="s_a" class="inp" type="number" value="${s.assignDays||90}" ${dis}>
     <label>التنبيه قبل انتهاء الضمان بـ</label><input id="s_w" class="inp" type="number" value="${s.warnDays||30}" ${dis}>
-    ${ad?'<button class="btn sm" onclick="saveSettings()">حفظ</button>':''}</div>
-  ${ad?`<div class="card"><b>📥 استيراد وتصدير</b><button class="btn" style="--c:#16a34a" onclick="openImport()">📥 استيراد أجهزة من Excel</button><button class="btn gray" onclick="exportXLSX()">📗 تصدير Excel</button></div>
+    ${ad?'<button class="btn sm" onclick="saveSettings()">حفظ</button>':''}</div>`:''}
+  ${ad?`<div class="card"><b>📥 استيراد وتصدير</b><button class="btn" style="--c:#16a34a" onclick="openImport()">📥 استيراد أجهزة من Excel</button><button class="btn" style="--c:#16a34a" onclick="openImportEmps()">👥 استيراد موظفين من Excel</button><button class="btn gray" onclick="exportXLSX()">📗 تصدير Excel</button></div>
   <div class="card"><b>💾 النسخ الاحتياطي</b><button class="btn gray" onclick="backup()">⬇️ تنزيل نسخة احتياطية (JSON)</button>
     <label>استعادة من ملف</label><input type="file" accept=".json" class="inp" onchange="restore(this)"></div>`:''}
   <div class="card"><b>📲 التثبيت كتطبيق</b><p class="muted">أندرويد: قائمة المتصفح ← تثبيت التطبيق.<br>آيفون: Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية.<br>ويندوز: أيقونة التثبيت في شريط عنوان Chrome/Edge.</p></div>`;

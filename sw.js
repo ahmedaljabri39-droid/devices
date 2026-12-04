@@ -1,4 +1,4 @@
-const C = 'dm-v3', SHELL = ['./', 'index.html', 'manifest.json', 'icon.svg'];
+const C = 'dm-v4', SHELL = ['./', 'index.html', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', e => {
   /* لا يفشل التثبيت كله إذا غاب ملف واحد */
