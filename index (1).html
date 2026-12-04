@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1e293b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>إدارة الأجهزة</title>
+<style>
+:root{--bg:#f1f5f9;--ink:#0f172a;--mut:#64748b;--pri:#1e293b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+.top{position:sticky;top:0;z-index:5;background:var(--pri);color:#fff;display:flex;align-items:center;gap:6px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+.title{font-weight:700;font-size:18px}
+.sp,.grow{flex:1}
+.who{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+.ib{background:none;border:0;color:inherit;font-size:22px;padding:6px 10px;cursor:pointer}
+main{max-width:900px;margin:auto;padding:12px 12px 96px}
+.nav{position:fixed;bottom:0;right:0;left:0;background:#fff;border-top:1px solid #e2e8f0;display:flex;z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;border:0;background:none;padding:8px 0;font:inherit;font-size:11px;color:var(--mut);cursor:pointer}
+.nav button span{display:block;font-size:20px}
+.nav button.on{color:#2563eb;font-weight:700}
+.card{background:#fff;border-radius:12px;padding:12px;margin:8px 0;box-shadow:0 1px 3px #0001}
+.dev{display:flex;align-items:center;gap:10px;border-right:6px solid var(--c);background:#fff;background:color-mix(in srgb,var(--c) 8%,#fff);cursor:pointer}
+.ico{font-size:26px}
+small{display:block;color:var(--mut);margin-top:2px}
+.inf{color:var(--c)!important;font-weight:600}
+.badge{color:#fff;font-size:12px;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px;margin-bottom:8px}
+.stat{border:2px solid var(--c);border-radius:12px;text-align:center;padding:8px 4px;background:#fff;background:color-mix(in srgb,var(--c) 10%,#fff);cursor:pointer}
+.stat b{display:block;font-size:26px;color:var(--c)}
+.stat span{font-size:12px}
+.stat.on{background:var(--c)}.stat.on b,.stat.on span{color:#fff}
+.inp,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff;margin:4px 0 8px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+.chip{white-space:nowrap;border:1px solid #cbd5e1;background:#fff;border-radius:99px;padding:6px 12px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--pri);color:#fff}
+.btn{display:block;background:var(--c,#2563eb);color:#fff;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;width:100%;margin:6px 0}
+.btn:disabled{opacity:.5}
+.btn.sm{display:inline-block;width:auto;padding:8px 14px}.btn.gray{background:#64748b}
+.row{display:flex;gap:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+.ov{position:fixed;inset:0;background:#0007;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:16px}}
+.ov.full{background:var(--bg);align-items:stretch}
+.ov.full .sheet{max-width:900px;max-height:none;height:100%;border-radius:0;background:var(--bg);padding:0}
+.dhead{position:sticky;top:0;color:#fff;display:flex;align-items:center;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));z-index:2}
+.dbody{padding:12px 12px 40px}
+.fab{position:fixed;bottom:78px;left:16px;width:56px;height:56px;border-radius:50%;background:#2563eb;color:#fff;font-size:30px;border:0;box-shadow:0 4px 10px #0004;display:none;align-items:center;justify-content:center;z-index:6;cursor:pointer}
+#toast{position:fixed;bottom:96px;right:50%;transform:translateX(50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:99px;z-index:160;opacity:0;transition:.3s;pointer-events:none;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+.th{width:80px;height:80px;object-fit:cover;border-radius:8px;margin:3px;cursor:pointer}
+.sig{border:1px dashed #94a3b8;border-radius:10px;width:100%;height:140px;touch-action:none;background:#fff}
+.t{width:100%;border-collapse:collapse;font-size:13px}.t th,.t td{padding:6px;border-bottom:1px solid #e2e8f0;text-align:right}
+.muted{color:var(--mut)}.c{text-align:center}
+label{font-size:13px;color:var(--mut)}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px dashed #e2e8f0;font-size:14px}
+.kv>span:first-child{color:var(--mut)}
+.alertbar{background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px;margin-bottom:8px;cursor:pointer;font-weight:600}
+h3,h4{margin:4px 0 10px}
+#gate{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#1e293b,#334155);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#gate .box{background:#fff;border-radius:18px;padding:24px;width:100%;max-width:380px;box-shadow:0 10px 30px #0006}
+.gl{font-size:54px;text-align:center}
+.gerr{color:#dc2626;font-size:13px;min-height:18px;text-align:center;margin:4px 0}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="title">📦 إدارة الأجهزة</div><div class="sp"></div>
+  <span class="who" id="who"></span>
+  <button class="ib" onclick="logout()" title="تسجيل الخروج">🚪</button>
+</header>
+<main id="main"><p class="muted c">جاري التحميل…</p></main>
+<button class="fab" id="fab" onclick="openDeviceForm('')">＋</button>
+<nav class="nav" id="nav"></nav>
+<div id="gate"></div>
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+   إعدادات السحابة: الصق إعدادات Firebase هنا لتفعيل المزامنة بين الأجهزة.
+   إن تركتها null يعمل التطبيق محلياً على هذا الجهاز فقط (admin / 1234).
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAlxrzLB_Gf42O-V8TT-lbZcxugUQMUOz8",
+  authDomain: "device-manager-f63e2.firebaseapp.com",
+  projectId: "device-manager-f63e2",
+  appId: "1:37125783488:web:8800bc9d6a5690d9f11225"
+};
+/* مثال:
+const FIREBASE_CONFIG = {
+  apiKey:"xxxx", authDomain:"myproj.firebaseapp.com",
+  projectId:"myproj", appId:"1:123:web:abc"
+};
+*/
+/* بريد الأدمن الأساسي (نفس البريد الموجود في قواعد Firestore). بحروف صغيرة. */
+const ROOT_ADMINS = ['ahmedaljabri39@gmail.com'];
+
+/* ---------------- ثوابت ---------------- */
+const ST={
+  available:{short:'متاح',color:'#16a34a',dateLabel:'تاريخ الإرجاع'},
+  assigned:{short:'مسلّم',color:'#dc2626',dateLabel:'تاريخ الاستلام'},
+  faulty:{short:'معطل',color:'#f97316',dateLabel:'تاريخ التعطل'},
+  maintenance:{short:'في الصيانة',color:'#2563eb',dateLabel:'تاريخ دخول الصيانة'}
+};
+const DEF_CATS=[
+  {id:'cafe',name:'أجهزة كفّية',icon:'📲'},{id:'wireless',name:'أجهزة لاسلكية',icon:'📻'},
+  {id:'computer',name:'أجهزة حاسوب',icon:'💻'},{id:'printer',name:'طابعات',icon:'🖨️'},
+  {id:'scanner',name:'ماسحات ضوئية',icon:'📠'},{id:'tablet',name:'أجهزة لوحية',icon:'📱'},
+  {id:'monitor',name:'شاشات',icon:'🖥️'},{id:'other',name:'أخرى',icon:'📦'}
+];
+const NAV=[['home','🏠','الأجهزة'],['reports','📊','التقارير'],['emps','👥','الموظفون'],['audit','✅','الجرد'],['settings','⚙️','الإعدادات']];
+const S={view:'home',f:{q:'',cat:'',status:''},user:null,isAdmin:false,canOp:false,userLabel:'',ready:false,catsLoaded:false,detailEl:null,detailId:null,logs:[]};
+let Store,gateMsg='';
+
+/* ---------------- أدوات ---------------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
+const fmt=t=>t?new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}):'-';
+const nowLocal=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+const parseLocal=v=>v?new Date(v).getTime():Date.now();
+const money=n=>Number(n||0).toLocaleString('en-US');
+const sum=L=>L.reduce((a,d)=>a+(+d.price||0),0);
+const dev=id=>Store.data.devices.find(d=>d.id===id);
+const getCats=()=>Store.data.categories.length?Store.data.categories:DEF_CATS;
+const cat=id=>getCats().find(c=>c.id===id)||{name:'غير محدد',icon:'📦'};
+const typing=()=>/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'');
+const daysLeft=s=>Math.ceil((new Date(s).getTime()-Date.now())/864e5);
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
+async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return s}}
+try{qrcode.stringToBytes=qrcode.stringToBytesFuncs['UTF-8']}catch(e){}
+function qrImg(t,size=4){const q=qrcode(0,'M');q.addData(String(t));q.make();return q.createImgTag(size,4)}
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function printHTML(title,body){
+  const f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  document.body.appendChild(f);const d=f.contentWindow.document;d.open();
+  d.write(`<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:20px}table{border-collapse:collapse;width:100%;margin:10px 0}th,td{border:1px solid #888;padding:6px;font-size:12px;text-align:right}th{background:#eee}</style></head><body>${body}</body></html>`);d.close();
+  setTimeout(()=>{f.contentWindow.focus();f.contentWindow.print();setTimeout(()=>f.remove(),60000)},500);
+}
+
+/* ---------------- الطبقات (نوافذ) مع دعم زر الرجوع ---------------- */
+let layers=[];
+function layer(html,o={}){
+  const el=document.createElement('div');el.className='ov'+(o.full?' full':'');
+  el.innerHTML=`<div class="sheet">${html}</div>`;
+  if(!o.full)el.addEventListener('click',e=>{if(e.target===el)closeLayer(el)});
+  document.body.appendChild(el);layers.push({el,onClose:o.onClose});history.pushState({l:1},'');return el;
+}
+function closeLayer(el){const i=layers.findIndex(l=>l.el===el);if(i<0)return;const[l]=layers.splice(i,1);l.onClose&&l.onClose();l.el.remove()}
+const cl=b=>closeLayer(b.closest('.ov'));
+addEventListener('popstate',()=>{const l=layers[layers.length-1];if(l)closeLayer(l.el)});
+function viewSrc(src){layer(`<img src="${src}" style="width:100%;border-radius:8px"><button class="btn gray" onclick="cl(this)">إغلاق</button>`)}
+
+/* ---------------- المستخدم الحالي ---------------- */
+function setUser(u){
+  S.user=u?{id:u.id,name:u.name||u.email,email:u.email,role:u.role}:null;
+  S.isAdmin=!!u&&u.role==='admin';
+  S.canOp=!!u&&(u.role==='admin'||u.role==='operator'); /* مشغّل: تسليم واستلام فقط */
+  S.userLabel=u?(u.name||u.email):'';
+}
+function resetSession(){
+  layers.slice().forEach(l=>closeLayer(l.el));
+  S.detailEl=null;S.ready=false;S.catsLoaded=false;S.isAdmin=false;S.canOp=false;S.user=null;S.userLabel='';S.view='home';S.f={q:'',cat:'',status:''};
+  if(Store===FB)Object.assign(FB.data,{devices:[],employees:[],categories:[],audits:[],settings:{},users:[]});
+  const m=$('#main');delete m.dataset.v;m.innerHTML='<p class="muted c">جاري التحميل…</p>';
+}
+
+/* ---------------- طبقة البيانات: محلي ---------------- */
+const LS={
+  key:'dm_data_v1',lw:[],quiet:false,
+  async init(cb){
+    this.cb=cb;let d={};try{d=JSON.parse(localStorage.getItem(this.key))||{}}catch(e){}
+    ['devices','employees','categories','audits','logs','users'].forEach(k=>d[k]=d[k]||[]);d.settings=d.settings||{};delete d.media;
+    if(!d.users.length){d.users=[{id:'u'+uid(),name:'المدير',email:'admin',role:'admin',passHash:d.pinHash||await sha('1234')}];delete d.pinHash}
+    this.d=d;this.data=d;this.save();
+    const u=d.users.find(x=>x.id===localStorage.getItem('dm_sess'));if(u)setUser(u);
+    S.ready=true;S.catsLoaded=true;cb();
+  },
+  save(){try{localStorage.setItem(this.key,JSON.stringify(this.d))}catch(e){toast('⚠️ مساحة التخزين المحلية ممتلئة')}},
+  ping(){if(this.quiet)return;this.save();this.cb();this.lw.forEach(f=>f())},
+  batch(fn){this.quiet=true;try{fn()}finally{this.quiet=false;this.ping()}},
+  put(col,o){const a=this.d[col],i=a.findIndex(x=>x.id===o.id);i>=0?a[i]=o:a.push(o);this.ping()},
+  del(col,id){this.d[col]=this.d[col].filter(x=>x.id!==id);if(col==='devices')this.d.logs=this.d.logs.filter(l=>l.deviceId!==id);this.ping()},
+  addLog(l){l.id=uid();this.d.logs.push(l);this.ping()},
+  watchLogs(id,cb){const f=()=>cb(this.d.logs.filter(l=>l.deviceId===id).sort((a,b)=>b.date-a.date));this.lw.push(f);f();return()=>{this.lw=this.lw.filter(x=>x!==f)}},
+  saveSettings(s){this.d.settings={...this.d.settings,...s};this.ping()},
+  async exportAll(){const{users,pinHash,media,...rest}=this.d;return rest},
+  /* المستخدمون */
+  async login(em,pw){
+    const h=await sha(pw),u=this.d.users.find(x=>x.email.toLowerCase()===em.toLowerCase());
+    if(!u||u.passHash!==h)throw{code:'bad'};
+    localStorage.setItem('dm_sess',u.id);setUser(u);S.ready=true;S.catsLoaded=true;this.cb();
+  },
+  logout(){localStorage.removeItem('dm_sess');resetSession();showGate()},
+  async addUser(name,email,pass,role){
+    if(this.d.users.some(u=>u.email.toLowerCase()===email.toLowerCase()))throw{code:'exists'};
+    this.d.users.push({id:uid(),name,email,role,passHash:await sha(pass)});this.ping();
+  },
+  delUser(id){this.d.users=this.d.users.filter(u=>u.id!==id);this.ping()},
+  async setPass(id,p){const u=this.d.users.find(x=>x.id===id);if(u){u.passHash=await sha(p);this.ping()}}
+};
+
+/* ---------------- طبقة البيانات: Firebase ---------------- */
+const FB={
+  data:{devices:[],employees:[],categories:[],audits:[],settings:{},users:[]},unsubs:[],
+  init(cb){
+    this.cb=cb;
+    firebase.initializeApp(FIREBASE_CONFIG);
+    this.auth=firebase.auth();this.db=firebase.firestore();
+    this.db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+    this.auth.onAuthStateChanged(u=>this.onAuth(u));
+  },
+  async onAuth(u){
+    this.stop();
+    if(!u){resetSession();showGate();return}
+    let prof=null,failed=false;
+    try{const s=await this.db.collection('users').doc(u.uid).get();prof=s.exists?s.data():null}catch(e){failed=true}
+    const root=ROOT_ADMINS.map(x=>x.toLowerCase()).includes((u.email||'').toLowerCase());
+    if(!prof&&!root){gateMsg=failed?'⚠️ تعذر التحقق من الحساب، تأكد من الاتصال بالإنترنت وحاول مجدداً.':'⛔ هذا الحساب غير مفعّل. تواصل مع الأدمن.';this.auth.signOut();return}
+    const pr=prof&&prof.role;
+    setUser({id:u.uid,name:(prof&&prof.name)||u.email,email:u.email,role:(root||pr==='admin')?'admin':(pr==='operator'?'operator':'viewer')});
+    hideGate();this.start();
+  },
+  start(){
+    const cb=this.cb;
+    const sub=c=>this.unsubs.push(this.db.collection(c).onSnapshot(s=>{
+      this.data[c]=s.docs.map(d=>({...d.data(),id:d.id}));
+      if(c==='categories')S.catsLoaded=true;
+      if(c==='devices')S.ready=true;
+      cb()},e=>toast('خطأ: '+e.message)));
+    ['devices','employees','categories','audits'].forEach(sub);
+    if(S.isAdmin)sub('users');
+    this.unsubs.push(this.db.collection('settings').doc('main').onSnapshot(s=>{this.data.settings=s.exists?s.data():{};cb()}));
+    cb();
+  },
+  stop(){this.unsubs.forEach(f=>f());this.unsubs=[]},
+  err(e){toast('❌ '+e.message)},
+  batch(fn){fn()},
+  put(col,o){return this.db.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o))).catch(this.err)},
+  async del(col,id){try{
+    if(col==='devices'){const q=await this.db.collection('logs').where('deviceId','==',id).get();const b=this.db.batch();
+      q.docs.forEach(x=>b.delete(x.ref));b.delete(this.db.collection('devices').doc(id));await b.commit()}
+    else await this.db.collection(col).doc(id).delete()}catch(e){this.err(e)}},
+  addLog(l){return this.db.collection('logs').add(l).catch(this.err)},
+  watchLogs(id,cb){return this.db.collection('logs').where('deviceId','==',id).onSnapshot(s=>cb(s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.date-a.date)),e=>toast('خطأ: '+e.message))},
+  saveSettings(s){return this.db.collection('settings').doc('main').set(s,{merge:true}).catch(this.err)},
+  async exportAll(){const o={};
+    for(const c of['devices','employees','categories','audits','logs']){const s=await this.db.collection(c).get();o[c]=s.docs.map(d=>({...d.data(),id:d.id}))}
+    o.settings=this.data.settings;return o},
+  /* المستخدمون */
+  login(em,pw){return this.auth.signInWithEmailAndPassword(em,pw)},
+  logout(){return this.auth.signOut()},
+  resetPw(email){return this.auth.sendPasswordResetEmail(email)},
+  async addUser(name,email,pass,role){
+    /* نستخدم نسخة ثانوية من Firebase حتى لا يخرج الأدمن من حسابه */
+    const sec=firebase.apps.find(a=>a.name==='sec')||firebase.initializeApp(FIREBASE_CONFIG,'sec'),sa=sec.auth();let id;
+    try{id=(await sa.createUserWithEmailAndPassword(email,pass)).user.uid}
+    catch(e){
+      if(e.code==='auth/email-already-in-use'){
+        try{id=(await sa.signInWithEmailAndPassword(email,pass)).user.uid}catch(e2){throw{code:'exists-pw'}}
+      }else throw e;
+    }
+    await sa.signOut();
+    await this.db.collection('users').doc(id).set({name,email,role});
+  },
+  delUser(id){return this.db.collection('users').doc(id).delete().catch(this.err)}
+};
+
+/* ---------------- شاشة الدخول ---------------- */
+function showGate(){
+  const g=$('#gate'),cloud=!!FIREBASE_CONFIG;
+  if(g.style.display==='flex'){const m=$('#g_err');if(m&&gateMsg)m.textContent=gateMsg;return}
+  g.innerHTML=`<div class="box"><div class="gl">📦</div><h3 class="c">إدارة الأجهزة</h3><p class="muted c" style="margin:0 0 10px">سجّل الدخول للمتابعة</p>
+  <input id="g_em" class="inp" ${cloud?'type="email" inputmode="email"':''} placeholder="${cloud?'البريد الإلكتروني':'اسم المستخدم'}" autocomplete="username" autocapitalize="none">
+  <input id="g_pw" class="inp" type="password" placeholder="كلمة المرور" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+  <div class="gerr" id="g_err">${esc(gateMsg)}</div>
+  <button class="btn" id="g_btn" onclick="doLogin()">🔐 دخول</button>
+  ${cloud?'<button class="btn sm gray" style="width:100%" onclick="forgotPw()">نسيت كلمة المرور؟</button>':'<p class="muted c" style="font-size:12px">وضع تجريبي محلي — الحساب الافتراضي: admin / 1234</p>'}
+  <p class="muted c" style="font-size:12px;margin-bottom:0">الأدمن يعدّل ويضيف، والمشاهد يعرض فقط. للحصول على حساب تواصل مع الأدمن.</p></div>`;
+  g.style.display='flex';
+}
+function hideGate(){
+  $('#gate').style.display='none';
+  /* إزالة التركيز عن حقول شاشة الدخول حتى لا يمنع refresh() رسم الواجهة */
+  const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();
+}
+function authMsg(e){
+  const c=(e&&e.code)||'';
+  if(c==='bad'||/invalid|wrong-password|user-not-found/.test(c))return'بيانات الدخول غير صحيحة';
+  if(c.includes('too-many'))return'محاولات كثيرة، حاول لاحقاً';
+  if(c.includes('network'))return'تعذر الاتصال بالإنترنت';
+  if(c.includes('user-disabled'))return'الحساب موقوف';
+  return'تعذر تنفيذ العملية'+(e&&e.message?': '+e.message:'');
+}
+async function doLogin(){
+  const em=$('#g_em').value.trim(),pw=$('#g_pw').value,b=$('#g_btn'),err=$('#g_err');
+  gateMsg='';err.textContent='';
+  if(!em||!pw){err.textContent='أدخل بيانات الدخول';return}
+  b.disabled=true;
+  try{await Store.login(em,pw)}catch(e){err.textContent=authMsg(e)}
+  b.disabled=false;
+}
+function forgotPw(){
+  const em=$('#g_em').value.trim(),err=$('#g_err');
+  if(!em){err.textContent='أدخل بريدك الإلكتروني أولاً';return}
+  Store.resetPw(em).then(()=>{err.textContent='✅ تم إرسال رابط إعادة التعيين إلى بريدك'}).catch(e=>{err.textContent=authMsg(e)});
+}
+async function logout(){if(!confirm('تسجيل الخروج؟'))return;await Store.logout()}
+
+/* ---------------- الواجهة الرئيسية ---------------- */
+function stats(){const D=Store.data.devices,n=s=>D.filter(d=>d.status===s).length;return{total:D.length,available:n('available'),assigned:n('assigned'),faulty:n('faulty'),maintenance:n('maintenance')}}
+function chrome(){
+  $('#nav').innerHTML=NAV.map(([k,i,t])=>`<button class="${S.view===k?'on':''}" onclick="go('${k}')"><span>${i}</span>${t}</button>`).join('');
+  $('#who').textContent=S.user?(S.isAdmin?'👑 ':S.canOp?'🧑‍💼 ':'👁️ ')+S.userLabel:'';
+  $('#fab').style.display=(S.isAdmin&&S.view==='home')?'flex':'none';
+}
+const VIEWS={home:{h:()=>homeHTML(),a:()=>refreshHome()},reports:{h:()=>reportsHTML(),a:()=>drawCharts()},emps:{h:()=>empsHTML()},audit:{h:()=>auditHTML(),a:()=>paintAudit()},settings:{h:()=>settingsHTML()}};
+function render(keepScroll){
+  chrome();const v=VIEWS[S.view],y=window.scrollY,m=$('#main');
+  m.innerHTML=v.h();m.dataset.v=S.view;v.a&&v.a();
+  window.scrollTo(0,keepScroll?y:0);
+}
+function rerenderAll(){render(true);if(S.detailEl)renderDetail()}
+function refresh(){
+  if(!S.user)return showGate();
+  hideGate();chrome();
+  if(!S.ready)return;
+  if(S.isAdmin&&S.catsLoaded&&!Store.data.categories.length)ensureCats();
+  /* ترحيل: تحويل فئة «أجهزة الكافيه» القديمة إلى «أجهزة كفّية» مع بقاء أجهزتها */
+  if(S.isAdmin&&S.catsLoaded){const old=Store.data.categories.find(c=>c.id==='cafe'&&c.name==='أجهزة الكافيه');
+    if(old)Store.put('categories',{...old,name:'أجهزة كفّية',icon:'📲'})}
+  const m=$('#main'),first=m.dataset.v!==S.view;
+  if(!first&&S.view==='home'&&$('#list'))refreshHome();
+  else if(!first&&S.view==='audit'&&$('#alist')){activeAudit()?paintAudit():render(true)}
+  else if(first||!typing())render(!first);
+  if(S.detailEl)renderDetail();
+}
+function go(v){S.view=v;render()}
+
+/* ---------- الصفحة الرئيسية ---------- */
+function homeHTML(){return`<div id="alerts"></div><div class="stats" id="stats"></div>
+<input id="q" class="inp" placeholder="🔍 بحث بالموديل / السيريال / المستلم (يقبل قارئ الباركود)" value="${esc(S.f.q)}" oninput="S.f.q=this.value;refreshList()">
+${S.isAdmin?'<button class="btn sm gray" style="margin:0 0 6px" onclick="openImport()">📥 استيراد من Excel</button>':''}
+<div id="sum"></div><div class="chips" id="chips"></div><div id="list"></div>`}
+function refreshHome(){
+  const s=stats(),items=[['','الكل',s.total,'#475569'],['available','غير مسلّمة',s.available,ST.available.color],['assigned','مستلمة',s.assigned,ST.assigned.color],['faulty','معطلة',s.faulty,ST.faulty.color],['maintenance','في الصيانة',s.maintenance,ST.maintenance.color]];
+  $('#stats').innerHTML=items.map(([k,l,n,c])=>`<div class="stat ${S.f.status===k?'on':''}" style="--c:${c}" onclick="setStatusFilter('${k}')"><b>${n}</b><span>${l}</span></div>`).join('');
+  const D=Store.data.devices;
+  $('#chips').innerHTML=`<div class="chip ${!S.f.cat?'on':''}" onclick="setCat('')">الكل</div>`+getCats().map(c=>`<div class="chip ${S.f.cat===c.id?'on':''}" onclick="setCat('${c.id}')">${c.icon} ${esc(c.name)} (${D.filter(d=>d.categoryId===c.id).length})</div>`).join('');
+  const A=getAlerts();$('#alerts').innerHTML=A.length?`<div class="alertbar" onclick="showAlerts()">⚠️ ${A.length} تنبيه — اضغط للعرض</div>`:'';
+  refreshList();
+}
+function setStatusFilter(k){S.f.status=(k&&S.f.status===k)?'':k;refreshHome()}
+function setCat(id){S.f.cat=(id&&S.f.cat===id)?'':id;refreshHome()}
+
+/* ---------- إحصاء الأجهزة المستلمة لكل فرد / قسم ---------- */
+const norm=s=>String(s??'').trim().toLowerCase();
+function empOf(d){
+  const E=Store.data.employees;
+  return E.find(e=>d.receiverId&&e.id===d.receiverId)||E.find(e=>norm(e.name)&&norm(e.name)===norm(d.receiverName));
+}
+function deptStats(){
+  const m=new Map();
+  Store.data.employees.forEach(e=>{const k=String(e.dept||'').trim();if(!k)return;const o=m.get(k)||{emps:0,n:0};o.emps++;m.set(k,o)});
+  Store.data.devices.forEach(d=>{
+    if(d.status!=='assigned')return;
+    const e=empOf(d),k=e?String(e.dept||'').trim():'';
+    if(k&&m.has(k))m.get(k).n++;
+  });
+  return m;
+}
+function searchSummary(){
+  const t=norm(S.f.q);if(!t)return'';
+  const E=Store.data.employees,A=Store.data.devices.filter(d=>d.status==='assigned'),ppl=new Map();
+  E.forEach(e=>{if(norm(e.name).includes(t))ppl.set('e'+e.id,{name:e.name,dept:e.dept,n:0})});
+  A.forEach(d=>{
+    const e=empOf(d),k=e?'e'+e.id:'n'+norm(d.receiverName);
+    if(ppl.has(k))ppl.get(k).n++;
+    else if(!e&&norm(d.receiverName).includes(t))ppl.set(k,{name:d.receiverName,dept:'',n:1});
+  });
+  const dep=[...deptStats()].filter(([k])=>norm(k).includes(t));
+  const F=filtered(),asg=F.filter(d=>d.status==='assigned').length;
+  const row=(ico,name,sub,n)=>`<div class="kv"><span style="color:inherit">${ico} ${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span><b style="color:${n?ST.assigned.color:'#94a3b8'}">${n} جهاز مستلم</b></div>`;
+  const P=[...ppl.values()];
+  return`<div class="card"><b>📊 نتيجة البحث: ${F.length} جهاز (منها ${asg} مستلم)</b>`+
+    dep.map(([k,o])=>row('🏢','قسم '+k,o.emps+' موظف',o.n)).join('')+
+    P.slice(0,8).map(p=>row('👤',p.name,p.dept,p.n)).join('')+
+    (P.length>8?`<small>… و${P.length-8} آخرين</small>`:'')+`</div>`;
+}
+function filtered(){const{q,cat:c,status}=S.f,t=q.trim().toLowerCase();
+  return Store.data.devices.filter(d=>(!c||d.categoryId===c)&&(!status||d.status===status)&&(!t||[d.model,d.serial,d.receiverName,d.notes,d.status==='assigned'?(empOf(d)||{}).dept:''].some(x=>String(x||'').toLowerCase().includes(t)))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))}
+function refreshList(){const sm=$('#sum');if(sm)sm.innerHTML=searchSummary();$('#list').innerHTML=filtered().map(cardHTML).join('')||'<p class="muted c" style="padding:30px">لا توجد أجهزة</p>'}
+function cardHTML(d){
+  const st=ST[d.status],c=cat(d.categoryId);let info='';
+  if(d.status==='assigned')info=`👤 ${esc(d.receiverName)} — ${fmt(d.statusDate)}`;else if(d.statusDate)info=`${st.dateLabel}: ${fmt(d.statusDate)}`;
+  return`<div class="card dev" style="--c:${st.color}" onclick="openDetail('${d.id}')"><div class="ico">${c.icon}</div><div class="grow"><b>${esc(d.model)}</b><small>${esc(c.name)} • S/N: ${esc(d.serial)}</small>${info?`<small class="inf">${info}</small>`:''}</div><span class="badge" style="background:${st.color}">${st.short}</span></div>`;
+}
+
+/* ---------- التنبيهات ---------- */
+function getAlerts(){
+  const s=Store.data.settings||{},M=+s.maintDays||14,A=+s.assignDays||90,W=+s.warnDays||30,now=Date.now(),out=[];
+  Store.data.devices.forEach(d=>{
+    const age=Math.floor((now-(d.statusDate||now))/864e5);
+    if(d.status==='maintenance'&&age>=M)out.push({d,c:ST.maintenance.color,t:`في الصيانة منذ ${age} يوم`});
+    if(d.status==='assigned'&&age>=A)out.push({d,c:ST.assigned.color,t:`مع ${esc(d.receiverName)} منذ ${age} يوم`});
+    if(d.warrantyEnd){const l=daysLeft(d.warrantyEnd);
+      if(l<0)out.push({d,c:'#7c3aed',t:`انتهى الضمان منذ ${-l} يوم`});else if(l<=W)out.push({d,c:'#ca8a04',t:`ينتهي الضمان بعد ${l} يوم`})}
+  });return out;
+}
+const alertRow=a=>`<div class="card" style="border-right:5px solid ${a.c};cursor:pointer" onclick="openDetail('${a.d.id}')"><b>${esc(a.d.model)}</b> <small style="display:inline">${esc(a.d.serial)}</small><div style="color:${a.c};font-weight:600">${a.t}</div></div>`;
+function showAlerts(){layer(`<h3>⚠️ التنبيهات</h3>${getAlerts().map(alertRow).join('')}<button class="btn gray" onclick="cl(this)">إغلاق</button>`)}
+
+/* ---------- تفاصيل الجهاز ---------- */
+function openDetail(id){
+  /* إن كانت نافذة تفاصيل مفتوحة نغلقها أولاً حتى لا تتعارض الاشتراكات */
+  if(S.detailEl)closeLayer(S.detailEl);
+  S.detailId=id;S.logs=[];
+  const el=layer('',{full:true,onClose:()=>{if(S.detailEl===el){S.detailEl=null}S.unsub&&S.unsub();S.unsub=null}});
+  S.detailEl=el;
+  S.unsub=Store.watchLogs(id,l=>{S.logs=l;paintLogs()});
+  renderDetail();
+}
+function warr(d){if(!d.warrantyEnd)return'';const l=daysLeft(d.warrantyEnd),c=l<0?'#7c3aed':l<=30?'#ca8a04':'inherit';
+  return`<span style="color:${c}">${esc(d.warrantyEnd)}${l<0?' (منتهي)':l<=30?` (باقي ${l} يوم)`:''}</span>`}
+function actionsHTML(d){
+  if(!S.canOp)return'<p class="muted c">👁️ حسابك للمشاهدة فقط — التعديل للأدمن</p>';
+  const b=(t,c,f)=>`<button class="btn" style="--c:${c}" onclick="${f}">${t}</button>`,i=`'${d.id}'`;let h='';
+  if(d.status==='available')h+=b('📤 تسليم الجهاز',ST.assigned.color,`openAssign(${i})`);
+  if(d.status==='assigned')h+=b('📥 إرجاع الجهاز',ST.available.color,`doReturn(${i})`)+b('🧾 طباعة إيصال الاستلام','#475569',`printReceipt(${i})`);
+  /* المشغّل: تسليم واستلام فقط */
+  if(!S.isAdmin)return h||'<p class="muted c">لا توجد عمليات متاحة لك على هذا الجهاز (تغيير الحالة للأدمن)</p>';
+  if(d.status==='faulty'||d.status==='maintenance')h+=b('✅ عودة للخدمة',ST.available.color,`doBack(${i})`);
+  if(d.status!=='faulty')h+=b('⚠️ تسجيل كمعطل',ST.faulty.color,`openNote(${i},'faulty')`);
+  if(d.status!=='maintenance')h+=b('🛠️ إرسال للصيانة',ST.maintenance.color,`openNote(${i},'maintenance')`);
+  return h;
+}
+function renderDetail(){
+  const el=S.detailEl;if(!el)return;const d=dev(S.detailId);if(!d){closeLayer(el);return}
+  const st=ST[d.status],c=cat(d.categoryId),ad=S.isAdmin;
+  const kv=(k,v)=>v||v===0?`<div class="kv"><span>${k}</span><span>${v}</span></div>`:'';
+  el.querySelector('.sheet').innerHTML=`
+  <div class="dhead" style="background:${st.color}"><button class="ib" onclick="cl(this)">→</button><b class="grow">تفاصيل الجهاز</b>${ad?`<button class="ib" onclick="openDeviceForm('${d.id}')">✏️</button><button class="ib" onclick="delDevice('${d.id}')">🗑️</button>`:''}</div>
+  <div class="dbody">
+    <div class="card" style="border:2px solid ${st.color}">
+      <div class="row"><span class="ico">${c.icon}</span><b class="grow" style="font-size:19px">${esc(d.model)}</b><span class="badge" style="background:${st.color}">${st.short}</span></div>
+      ${kv('الفئة',esc(c.name))}${kv('السيريال نمبر',esc(d.serial))}
+      ${d.statusDate?kv(st.dateLabel,fmt(d.statusDate)):''}${kv('السبب / الملاحظة',esc(d.statusNote))}
+      ${kv('تاريخ الشراء',esc(d.purchaseDate))}${kv('نهاية الضمان',warr(d))}${kv('السعر',d.price!=null&&d.price!==''?money(d.price):'')}${kv('ملاحظات',esc(d.notes))}
+    </div>
+    ${d.status==='assigned'?`<div class="card"><b>👤 بيانات المستلم</b>${kv('الاسم',esc(d.receiverName))}${kv('الهاتف',esc(d.receiverPhone))}${kv('الرقم الوظيفي',esc(d.receiverJob))}${kv('تاريخ الاستلام',fmt(d.statusDate))}${d.signature?`<div style="margin-top:6px">التوقيع:<br><img src="${esc(d.signature)}" style="max-width:220px;border:1px solid #e2e8f0;border-radius:8px"></div>`:''}</div>`:''}
+    ${actionsHTML(d)}
+    <div class="card c">${qrImg(d.serial,4)}<small>${esc(d.serial)}</small><button class="btn sm gray" onclick="printLabel('${d.id}')">🏷️ طباعة ملصق QR</button></div>
+    <b>📜 سجل العمليات</b><div id="logs"></div>
+  </div>`;
+  paintLogs();
+}
+function paintLogs(){const b=S.detailEl&&S.detailEl.querySelector('#logs');if(!b)return;
+  b.innerHTML=S.logs.map(l=>`<div class="card"><b>${esc(l.action)}</b> <small style="display:inline">— ${fmt(l.date)}${l.by?' — '+esc(l.by):''}</small><div>${esc(l.details)}</div>${l.signature?`<img src="${esc(l.signature)}" class="th" onclick="viewSrc(this.src)">`:''}</div>`).join('')||'<p class="muted">لا يوجد سجل</p>'}
+
+/* ---------- تغيير الحالات ---------- */
+function setStatus(d,status,patch,action,details,extra={},when){
+  if(!S.canOp)return toast('⛔ لا تملك صلاحية تنفيذ هذه العملية');
+  /* المشغّل: يسلّم ويستلم فقط (متاح ⇄ مسلّم)، ولا يتعامل مع المعطل أو الصيانة */
+  if(!S.isAdmin&&(!['available','assigned'].includes(status)||!['available','assigned'].includes(d.status)))return toast('⛔ هذه العملية للأدمن فقط');
+  const t=when||Date.now();
+  Store.put('devices',{...d,status,statusDate:t,statusNote:'',receiverName:'',receiverPhone:'',receiverJob:'',receiverId:'',signature:'',...patch});
+  Store.addLog({deviceId:d.id,action,details,date:t,by:S.userLabel,...extra});
+}
+let sig;
+function sigPad(cv){
+  const x=cv.getContext('2d');let on=false,dirty=false;x.lineWidth=2.5;x.lineCap='round';x.strokeStyle='#111';
+  const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+  cv.addEventListener('pointerdown',e=>{on=true;dirty=true;x.beginPath();x.moveTo(...pos(e));cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!on)return;x.lineTo(...pos(e));x.stroke()});
+  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>on=false));
+  return{clear(){x.clearRect(0,0,cv.width,cv.height);dirty=false},isEmpty:()=>!dirty,data:()=>cv.toDataURL('image/png')};
+}
+function openAssign(id){
+  const E=Store.data.employees;
+  const el=layer(`<h3>📤 تسليم الجهاز</h3>
+  <label>اختر موظفاً (أو أدخل بيانات مستلم آخر يدوياً)</label>
+  <select id="a_emp" onchange="pickEmp(this)"><option value="">— إدخال يدوي —</option>${E.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select>
+  <input id="a_name" class="inp" placeholder="اسم المستلم *"><input id="a_phone" class="inp" type="tel" placeholder="رقم الهاتف"><input id="a_job" class="inp" placeholder="الرقم الوظيفي">
+  ${S.isAdmin?'<label><input type="checkbox" id="a_save"> حفظ في قائمة الموظفين</label><br>':''}
+  <label>تاريخ ووقت الاستلام</label><input id="a_date" class="inp" type="datetime-local" value="${nowLocal()}">
+  <label>ملاحظة عن حالة الجهاز عند التسليم</label><input id="a_note" class="inp">
+  <label>توقيع المستلم</label><canvas id="a_sig" class="sig" width="360" height="140"></canvas>
+  <button class="btn sm gray" onclick="sig.clear()">مسح التوقيع</button>
+  <button class="btn" style="--c:${ST.assigned.color}" onclick="doAssign('${id}',this)">تأكيد التسليم</button><button class="btn gray" onclick="cl(this)">إلغاء</button>`);
+  sig=sigPad(el.querySelector('#a_sig'));
+}
+function pickEmp(s){const e=Store.data.employees.find(x=>x.id===s.value),o=s.closest('.ov');if(!e)return;
+  o.querySelector('#a_name').value=e.name;o.querySelector('#a_phone').value=e.phone||'';o.querySelector('#a_job').value=e.jobId||''}
+function doAssign(id,b){
+  const el=b.closest('.ov'),g=s=>el.querySelector(s),name=g('#a_name').value.trim();
+  if(!name)return toast('أدخل اسم المستلم');
+  const phone=g('#a_phone').value.trim(),job=g('#a_job').value.trim(),note=g('#a_note').value.trim();
+  let empId=g('#a_emp').value;
+  if(!empId&&S.isAdmin&&g('#a_save')&&g('#a_save').checked){empId=uid();Store.put('employees',{id:empId,name,phone,jobId:job,dept:''})}
+  const sg=sig.isEmpty()?'':sig.data();
+  setStatus(dev(id),'assigned',{receiverName:name,receiverPhone:phone,receiverJob:job,receiverId:empId,signature:sg},'تسليم',`سُلّم إلى ${name}`+(note?` — ${note}`:''),{signature:sg},parseLocal(g('#a_date').value));
+  closeLayer(el);toast('تم التسليم 🔴');
+}
+function doReturn(id){const d=dev(id);if(!confirm(`إرجاع الجهاز من ${d.receiverName}؟`))return;setStatus(d,'available',{},'إرجاع',`أُرجع من ${d.receiverName}`);toast('تم الإرجاع 🟢')}
+function doBack(id){if(!S.isAdmin)return;if(!confirm('إعادة الجهاز للخدمة؟'))return;setStatus(dev(id),'available',{},'عودة للخدمة','عاد الجهاز للخدمة');toast('عاد للخدمة 🟢')}
+function openNote(id,status){
+  const s=ST[status],f=status==='faulty';
+  layer(`<h3>${f?'⚠️ تسجيل عطل':'🛠️ إرسال للصيانة'}</h3><label>${f?'وصف العطل':'سبب / جهة الصيانة'}</label><textarea id="n_txt"></textarea><label>${s.dateLabel}</label><input id="n_date" class="inp" type="datetime-local" value="${nowLocal()}"><button class="btn" style="--c:${s.color}" onclick="doNote('${id}','${status}',this)">تأكيد</button><button class="btn gray" onclick="cl(this)">إلغاء</button>`);
+}
+function doNote(id,status,b){
+  if(!S.isAdmin)return;
+  const el=b.closest('.ov'),txt=el.querySelector('#n_txt').value.trim(),f=status==='faulty';
+  setStatus(dev(id),status,{statusNote:txt},f?'تعطل':'صيانة',txt||(f?'تم تسجيل العطل':'أُرسل للصيانة'),{},parseLocal(el.querySelector('#n_date').value));
+  closeLayer(el);toast('تم التسجيل');
+}
+function delDevice(id){if(!S.isAdmin)return;const d=dev(id);if(!confirm(`حذف ${d.model} وسجله بالكامل؟`))return;closeLayer(S.detailEl);Store.del('devices',id);toast('تم الحذف')}
+
+/* ---------- إضافة / تعديل جهاز ---------- */
+function openDeviceForm(id){
+  const d=id?dev(id):null;
+  layer(`<h3>${d?'✏️ تعديل جهاز':'➕ إضافة جهاز'}</h3>
+  <label>الفئة / نوع الجهاز</label>
+  <select id="f_cat" onchange="catChange(this)">${getCats().map(c=>`<option value="${c.id}" ${d&&d.categoryId===c.id?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('')}<option value="__new">＋ نوع جديد غير موجود…</option></select>
+  <label>الموديل / النوع *</label><input id="f_model" class="inp" value="${esc(d?d.model:'')}">
+  <label>السيريال نمبر * (يمكن مسحه بقارئ باركود)</label><input id="f_serial" class="inp" value="${esc(d?d.serial:'')}">
+  <div class="grid2"><div><label>تاريخ الشراء</label><input id="f_pd" class="inp" type="date" value="${esc(d?d.purchaseDate:'')}"></div><div><label>نهاية الضمان</label><input id="f_wd" class="inp" type="date" value="${esc(d?d.warrantyEnd:'')}"></div></div>
+  <label>السعر</label><input id="f_price" class="inp" type="number" inputmode="decimal" value="${d&&d.price!=null?d.price:''}">
+  <label>ملاحظات</label><textarea id="f_notes" rows="3">${esc(d?d.notes:'')}</textarea>
+  <button class="btn" onclick="saveDevice('${id||''}',this)">💾 حفظ</button><button class="btn gray" onclick="cl(this)">إلغاء</button>`);
+}
+function catChange(sel){
+  if(sel.value!=='__new')return;
+  const name=prompt('اسم نوع الجهاز الجديد (مثال: جهاز لوحي، شاشة، راوتر)');
+  if(!name||!name.trim()){sel.selectedIndex=0;return}
+  const icon=prompt('أيقونة (إيموجي) اختيارية','📦')||'📦',id=addCategory(name,icon);
+  sel.add(new Option(icon+' '+name.trim(),id),sel.options[sel.options.length-1]);sel.value=id;
+}
+function saveDevice(id,b){
+  if(!S.isAdmin)return;
+  const el=b.closest('.ov'),g=s=>el.querySelector(s).value.trim();
+  const model=g('#f_model'),serial=g('#f_serial'),categoryId=g('#f_cat');
+  if(!model||!serial)return toast('الموديل والسيريال مطلوبان');
+  if(categoryId==='__new')return toast('اختر الفئة');
+  if(Store.data.devices.some(x=>x.id!==id&&String(x.serial).toLowerCase()===serial.toLowerCase()))return toast('❌ السيريال نمبر مسجل مسبقاً');
+  const old=id?dev(id):null,nid=id||uid(),price=g('#f_price');
+  const base=old||{id:nid,status:'available',statusDate:null,statusNote:'',receiverName:'',receiverPhone:'',receiverJob:'',receiverId:'',signature:'',createdAt:Date.now()};
+  Store.put('devices',{...base,categoryId,model,serial,purchaseDate:g('#f_pd'),warrantyEnd:g('#f_wd'),price:price===''?null:+price,notes:g('#f_notes')});
+  Store.addLog({deviceId:nid,action:old?'تعديل':'إضافة',details:old?'تم تعديل بيانات الجهاز':'تمت إضافة الجهاز',date:Date.now(),by:S.userLabel});
+  closeLayer(el);toast('تم الحفظ ✔');
+}
+
+/* ---------- الفئات ---------- */
+function ensureCats(){if(!Store.data.categories.length)DEF_CATS.forEach(c=>Store.put('categories',c))}
+function addCategory(name,icon){ensureCats();const c={id:uid(),name:name.trim(),icon:icon||'📦'};Store.put('categories',c);return c.id}
+function newCat(){const n=prompt('اسم الفئة / نوع الجهاز الجديد');if(!n||!n.trim())return;addCategory(n,prompt('أيقونة (إيموجي)','📦')||'📦');toast('تمت إضافة الفئة ✔')}
+function delCat(id){
+  if(Store.data.devices.some(d=>d.categoryId===id))return toast('لا يمكن الحذف: توجد أجهزة بهذه الفئة');
+  if(!Store.data.categories.length)return;if(!confirm('حذف الفئة؟'))return;Store.del('categories',id);
+}
+
+/* ---------- ملصقات QR (للطباعة فقط) ---------- */
+function findDev(txt){const t=String(txt).trim().toLowerCase();return Store.data.devices.find(d=>String(d.serial).toLowerCase()===t||d.id===String(txt).trim())}
+function printLabel(id){const d=dev(id);printHTML('ملصق',labelHTML(d))}
+const labelHTML=d=>`<div style="border:1px dashed #000;padding:8px;text-align:center;width:230px;display:inline-block;margin:4px;page-break-inside:avoid">${qrImg(d.serial,4)}<div><b>${esc(d.model)}</b></div><div style="font-size:12px">${esc(d.serial)}</div></div>`;
+function printLabels(){printHTML('ملصقات QR',Store.data.devices.map(labelHTML).join(''))}
+
+/* ---------- التقارير ---------- */
+function catTable(){
+  const D=Store.data.devices;
+  return`<table class="t"><tr><th>الفئة</th><th>الكل</th><th>🟢 متاح</th><th>🔴 مسلّم</th><th>🟠 معطل</th><th>🔵 صيانة</th><th>القيمة</th></tr>`+
+  getCats().map(c=>{const L=D.filter(d=>d.categoryId===c.id),n=s=>L.filter(d=>d.status===s).length;
+    return`<tr><td>${c.icon} ${esc(c.name)}</td><td>${L.length}</td><td>${n('available')}</td><td>${n('assigned')}</td><td>${n('faulty')}</td><td>${n('maintenance')}</td><td>${money(sum(L))}</td></tr>`}).join('')+`</table>`;
+}
+function reportsHTML(){
+  const D=Store.data.devices,A=getAlerts();
+  return`<div class="cols"><div class="card"><h4>حالة الأجهزة</h4><div style="height:240px"><canvas id="ch1"></canvas></div></div><div class="card"><h4>الأجهزة حسب الفئة</h4><div style="height:240px"><canvas id="ch2"></canvas></div></div></div>
+  <div class="card"><b>💰 التكاليف</b><div class="kv"><span>إجمالي قيمة الأجهزة</span><span>${money(sum(D))}</span></div><div class="kv"><span>قيمة الأجهزة المسلّمة</span><span>${money(sum(D.filter(d=>d.status==='assigned')))}</span></div><div class="kv"><span>قيمة المعطل وفي الصيانة</span><span>${money(sum(D.filter(d=>d.status==='faulty'||d.status==='maintenance')))}</span></div></div>
+  <div class="card"><b>📋 لوحة كل فئة</b><div style="overflow-x:auto">${catTable()}</div></div>
+  <div class="card"><b>⚠️ التنبيهات (${A.length})</b>${A.map(alertRow).join('')||'<p class="muted">لا توجد تنبيهات</p>'}</div>
+  <div class="card"><b>📤 التصدير والطباعة</b>
+    <button class="btn" style="--c:#16a34a" onclick="exportXLSX()">📗 تصدير Excel</button>
+    <button class="btn gray" onclick="exportCSV()">📄 تصدير CSV</button>
+    <button class="btn" style="--c:#dc2626" onclick="printReport()">🖨️ تقرير PDF / طباعة</button>
+    <button class="btn gray" onclick="printLabels()">🏷️ طباعة ملصقات QR لكل الأجهزة</button></div>`;
+}
+let charts=[];
+function drawCharts(){
+  charts.forEach(c=>c.destroy());charts=[];if(typeof Chart==='undefined'||!$('#ch1'))return;
+  const s=stats(),D=Store.data.devices;
+  charts.push(new Chart($('#ch1'),{type:'doughnut',data:{labels:Object.values(ST).map(x=>x.short),datasets:[{data:[s.available,s.assigned,s.faulty,s.maintenance],backgroundColor:Object.values(ST).map(x=>x.color)}]},options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',rtl:true}}}}));
+  const cs=getCats();
+  charts.push(new Chart($('#ch2'),{type:'bar',data:{labels:cs.map(c=>c.name),datasets:[{data:cs.map(c=>D.filter(d=>d.categoryId===c.id).length),backgroundColor:'#3b82f6'}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}}));
+}
+function rows(){return Store.data.devices.map(d=>({'الفئة':cat(d.categoryId).name,'الموديل':d.model,'السيريال':d.serial,'الحالة':ST[d.status].short,'المستلم':d.receiverName||'','الهاتف':d.receiverPhone||'','الرقم الوظيفي':d.receiverJob||'','تاريخ الحالة':d.statusDate?fmt(d.statusDate):'','سبب/ملاحظة الحالة':d.statusNote||'','تاريخ الشراء':d.purchaseDate||'','نهاية الضمان':d.warrantyEnd||'','السعر':d.price??'','ملاحظات':d.notes||''}))}
+function exportXLSX(){if(typeof XLSX==='undefined')return toast('مكتبة Excel غير محمّلة');const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows()),'الأجهزة');XLSX.writeFile(wb,'devices.xlsx')}
+function exportCSV(){const R=rows();if(!R.length)return toast('لا توجد بيانات');const q=v=>`"${String(v).replace(/"/g,'""')}"`;
+  download('devices.csv',new Blob(['\ufeff'+[Object.keys(R[0]).map(q).join(','),...R.map(r=>Object.values(r).map(q).join(','))].join('\r\n')],{type:'text/csv;charset=utf-8'}))}
+function printReport(){
+  const s=stats();
+  printHTML('تقرير الأجهزة',`<h2>تقرير الأجهزة — ${new Date().toLocaleDateString('en-GB')}</h2><p>الإجمالي: ${s.total} | غير مسلّمة: ${s.available} | مستلمة: ${s.assigned} | معطلة: ${s.faulty} | في الصيانة: ${s.maintenance}</p>${catTable().replace('class="t"','')}<h3>تفاصيل الأجهزة</h3><table><tr><th>الفئة</th><th>الموديل</th><th>السيريال</th><th>الحالة</th><th>المستلم</th><th>تاريخ الحالة</th></tr>${Store.data.devices.map(d=>`<tr><td>${esc(cat(d.categoryId).name)}</td><td>${esc(d.model)}</td><td>${esc(d.serial)}</td><td>${ST[d.status].short}</td><td>${esc(d.receiverName)}</td><td>${d.statusDate?fmt(d.statusDate):''}</td></tr>`).join('')}</table>`);
+}
+function printReceipt(id){
+  const d=dev(id),c=cat(d.categoryId),r=(k,v)=>`<tr><th style="width:30%">${k}</th><td>${v}</td></tr>`;
+  printHTML('إيصال استلام',`<h2 style="text-align:center">إيصال استلام جهاز</h2><table>${r('الجهاز',esc(c.name)+' — '+esc(d.model))}${r('السيريال نمبر',esc(d.serial))}${r('اسم المستلم',esc(d.receiverName))}${r('الهاتف',esc(d.receiverPhone))}${r('الرقم الوظيفي',esc(d.receiverJob))}${r('تاريخ الاستلام',fmt(d.statusDate))}</table><p>أقرّ أنا الموقّع أدناه باستلام الجهاز المذكور أعلاه بحالة جيدة، وأتعهد بالمحافظة عليه وإعادته عند الطلب.</p><table style="border:0"><tr><td style="border:0">توقيع المستلم:<br>${d.signature?`<img src="${esc(d.signature)}" height="80">`:'<br><br>................'}</td><td style="border:0">توقيع المسؤول:<br><br><br>................</td></tr></table>`);
+}
+
+/* ---------- استيراد من Excel ---------- */
+const nrm=s=>String(s??'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\p{L}\p{N}]/gu,'');
+const COLS={
+  cat:['الفئة','التصنيف','نوع الجهاز','category','type'],
+  model:['الموديل','النوع','الطراز','اسم الجهاز','الجهاز','model','name'],
+  serial:['السيريال','السيريال نمبر','السيريال نامبر','الرقم التسلسلي','serial','serial number','sn','s/n'],
+  status:['الحالة','status'],
+  receiver:['المستلم','اسم المستلم','الموظف','receiver'],
+  phone:['الهاتف','رقم الهاتف','الجوال','phone','mobile'],
+  job:['الرقم الوظيفي','job','job id'],
+  sdate:['تاريخ الحالة','تاريخ الاستلام','status date'],
+  snote:['سبب/ملاحظة الحالة','سبب الحالة','ملاحظة الحالة'],
+  pd:['تاريخ الشراء','purchase date'],
+  wd:['نهاية الضمان','تاريخ انتهاء الضمان','انتهاء الضمان','warranty'],
+  price:['السعر','التكلفة','price','cost'],
+  notes:['ملاحظات','notes']
+};
+const COLN=Object.fromEntries(Object.entries(COLS).map(([k,v])=>[k,v.map(nrm)]));
+function xlDate(v){
+  if(v===''||v==null)return null;
+  if(v instanceof Date)return v.getTime();
+  if(typeof v==='number'){if(v<20000||v>80000)return null;const ms=Math.round((v-25569)*864e5);return ms+new Date(ms).getTimezoneOffset()*6e4}
+  const s=String(v).trim();let m,t;
+  if(m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))t=new Date(+m[1],m[2]-1,+m[3]);
+  else if(m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))t=new Date(+m[3],m[2]-1,+m[1]);
+  else return null;
+  const tm=s.match(/(\d{1,2}):(\d{2})\s*([ap]m)?/i);
+  if(tm){let h=+tm[1];if(tm[3]){const pm=/pm/i.test(tm[3]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}t.setHours(h,+tm[2])}
+  return t.getTime();
+}
+const ymd=v=>{const t=xlDate(v);if(t==null)return'';const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function stParse(v){const s=nrm(v);if(!s)return'';
+  if(/غيرمسلم|غيرمستلم|متاح|available|جاهز/.test(s))return'available';
+  if(/مسلم|مستلم|assigned/.test(s))return'assigned';
+  if(/معطل|عطل|faulty|broken/.test(s))return'faulty';
+  if(/صيانه|maintenance/.test(s))return'maintenance';
+  return''}
+let IMP=[];
+function openImport(){
+  layer(`<h3>📥 استيراد أجهزة من Excel</h3>
+  <p class="muted" style="font-size:13px">ملف Excel (xlsx / xls) أو CSV، والصف الأول عناوين الأعمدة.<br>المطلوب: <b>الموديل</b> و<b>السيريال</b>. الاختياري: الفئة، الحالة، المستلم، الهاتف، الرقم الوظيفي، تاريخ الحالة، تاريخ الشراء، نهاية الضمان، السعر، ملاحظات.<br>الفئات غير الموجودة تُنشأ تلقائياً. ملف التصدير من التطبيق يصلح للاستيراد مباشرة.<br>💡 نسّق عمود السيريال كـ «نص» حتى لا تضيع الأصفار من بدايته.</p>
+  <button class="btn gray" onclick="importTemplate()">⬇️ تنزيل قالب Excel جاهز</button>
+  <input type="file" class="inp" accept=".xlsx,.xls,.csv" onchange="readImport(this)">
+  <div id="imp"></div><button class="btn gray" onclick="cl(this)">إغلاق</button>`);
+}
+function importTemplate(){
+  if(typeof XLSX==='undefined')return toast('مكتبة Excel غير محمّلة');
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([{'الفئة':'طابعات','الموديل':'HP LaserJet 1020','السيريال':'SN123456','الحالة':'متاح','المستلم':'','الهاتف':'','الرقم الوظيفي':'','تاريخ الحالة':'','سبب/ملاحظة الحالة':'','تاريخ الشراء':'2024-01-15','نهاية الضمان':'2026-01-15','السعر':850,'ملاحظات':''}]),'الأجهزة');
+  XLSX.writeFile(wb,'devices-template.xlsx');
+}
+async function readImport(inp){
+  const f=inp.files[0];if(!f)return;
+  if(typeof XLSX==='undefined')return toast('مكتبة Excel غير محمّلة (تحتاج إنترنت)');
+  const box=inp.closest('.ov').querySelector('#imp');box.innerHTML='<p class="muted">جاري القراءة…</p>';
+  let raw;
+  try{
+    const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{type:'array'});
+    raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  }catch(e){box.innerHTML='';return toast('❌ تعذر قراءة الملف')}
+  raw=raw.filter(r=>Object.values(r).some(v=>String(v).trim()!==''));
+  if(!raw.length){box.innerHTML='<p class="muted">الملف فارغ</p>';return}
+  const map={};
+  Object.keys(raw[0]).forEach(h=>{const n=nrm(h);for(const k in COLN)if(map[k]==null&&COLN[k].includes(n)){map[k]=h;break}});
+  if(map.model==null||map.serial==null){
+    box.innerHTML=`<p style="color:#dc2626">❌ لم أجد عمودي «الموديل» و«السيريال». الأعمدة الموجودة: ${Object.keys(raw[0]).map(esc).join('، ')}</p>`;return}
+  const exist=new Map(Store.data.devices.map(d=>[String(d.serial).toLowerCase(),d])),seen=new Set();
+  const g=(r,k)=>map[k]==null?'':r[map[k]],s=(r,k)=>String(g(r,k)??'').trim();
+  IMP=[];
+  raw.forEach((r,i)=>{
+    const it={n:i+2,model:s(r,'model'),serial:s(r,'serial'),cat:s(r,'cat'),status:stParse(g(r,'status')),receiver:s(r,'receiver'),phone:s(r,'phone'),job:s(r,'job'),sdate:xlDate(g(r,'sdate')),snote:s(r,'snote'),pd:ymd(g(r,'pd')),wd:ymd(g(r,'wd')),price:parseFloat(s(r,'price').replace(/[,،\s]/g,'')),notes:s(r,'notes')};
+    const key=it.serial.toLowerCase();
+    if(!it.model||!it.serial){it.state='bad';it.why='الموديل أو السيريال فارغ'}
+    else if(seen.has(key)){it.state='bad';it.why='سيريال مكرر داخل الملف'}
+    else{seen.add(key);const o=exist.get(key);if(o){it.state='dup';it.old=o}else it.state='new'}
+    IMP.push(it);
+  });
+  paintImport(box);
+}
+function paintImport(box){
+  const n=c=>IMP.filter(x=>x.state===c).length,bad=IMP.filter(x=>x.state==='bad'),lbl={new:'✅ جديد',dup:'🔁 موجود',bad:'❌ مرفوض'};
+  box.innerHTML=`<div class="card"><div class="kv"><span>✅ أجهزة جديدة</span><b>${n('new')}</b></div><div class="kv"><span>🔁 سيريال موجود مسبقاً</span><b>${n('dup')}</b></div><div class="kv"><span>❌ صفوف غير صالحة</span><b>${bad.length}</b></div></div>
+  ${bad.length?`<div class="card" style="font-size:12px;color:#dc2626">${bad.slice(0,8).map(x=>`صف ${x.n}: ${x.why}`).join('<br>')}${bad.length>8?'<br>…':''}</div>`:''}
+  ${n('dup')?`<label>الأجهزة المكررة (الموجودة مسبقاً):</label>
+  <label style="display:block;color:inherit"><input type="radio" name="imode" value="skip" checked> تخطيها (لا تغيير)</label>
+  <label style="display:block;color:inherit"><input type="radio" name="imode" value="update"> تحديث بياناتها (الفئة، الموديل، الشراء، الضمان، السعر، الملاحظات)</label>`:''}
+  <div style="overflow-x:auto"><table class="t"><tr><th>صف</th><th>الفئة</th><th>الموديل</th><th>السيريال</th><th>النتيجة</th></tr>${IMP.slice(0,6).map(x=>`<tr><td>${x.n}</td><td>${esc(x.cat)}</td><td>${esc(x.model)}</td><td>${esc(x.serial)}</td><td>${lbl[x.state]}</td></tr>`).join('')}</table></div>
+  <p class="muted" style="font-size:12px">معاينة أول 6 صفوف من ${IMP.length}</p>
+  ${n('new')+n('dup')?`<button class="btn" style="--c:#16a34a" onclick="doImport(this)">✅ تنفيذ الاستيراد</button>`:''}`;
+}
+function doImport(b){
+  if(!S.isAdmin)return;
+  const el=b.closest('.ov'),r=el.querySelector('input[name=imode]:checked'),mode=r?r.value:'skip';
+  ensureCats();
+  const cats=[...getCats()];
+  const catId=name=>{
+    name=name.trim();if(!name)return(cats.find(c=>c.id==='other')||cats[0]).id;
+    const n=nrm(name);let c=cats.find(x=>nrm(x.name)===n);
+    if(!c){c={id:uid(),name,icon:'📦'};cats.push(c);Store.put('categories',c)}
+    return c.id;
+  };
+  let added=0,upd=0,skip=0;
+  Store.batch(()=>{
+    IMP.forEach(it=>{
+      if(it.state==='bad')return;
+      const pr=isNaN(it.price)?null:it.price;
+      if(it.state==='dup'){
+        if(mode!=='update'){skip++;return}
+        const p={...it.old,model:it.model};
+        if(it.cat)p.categoryId=catId(it.cat);
+        if(it.pd)p.purchaseDate=it.pd;if(it.wd)p.warrantyEnd=it.wd;if(pr!=null)p.price=pr;if(it.notes)p.notes=it.notes;
+        Store.put('devices',p);
+        Store.addLog({deviceId:p.id,action:'تعديل',details:'تحديث من ملف Excel',date:Date.now(),by:S.userLabel});
+        upd++;return;
+      }
+      let status=it.status||'available';if(status==='assigned'&&!it.receiver)status='available';
+      const emp=status==='assigned'?Store.data.employees.find(e=>e.name.trim()===it.receiver):null,id=uid();
+      Store.put('devices',{id,categoryId:catId(it.cat),model:it.model,serial:it.serial,status,
+        statusDate:status==='available'?null:(it.sdate||Date.now()),
+        statusNote:(status==='faulty'||status==='maintenance')?it.snote:'',
+        receiverName:status==='assigned'?it.receiver:'',receiverPhone:status==='assigned'?it.phone:'',receiverJob:status==='assigned'?it.job:'',receiverId:emp?emp.id:'',signature:'',
+        purchaseDate:it.pd,warrantyEnd:it.wd,price:pr,notes:it.notes,createdAt:Date.now()});
+      Store.addLog({deviceId:id,action:'إضافة',details:'استيراد من Excel'+(status!=='available'?` — الحالة: ${ST[status].short}`:''),date:Date.now(),by:S.userLabel});
+      added++;
+    });
+  });
+  closeLayer(el);toast(`تم: ${added} جديد، ${upd} محدّث، ${skip} متخطى`);
+}
+
+/* ---------- استيراد الموظفين من Excel ---------- */
+const ECOLN={
+  name:['الاسم','اسم الموظف','الموظف','name','employee'],
+  phone:['الهاتف','رقم الهاتف','الجوال','phone','mobile'],
+  job:['الرقم الوظيفي','رقم الموظف','job','job id'],
+  dept:['القسم','الإدارة','الادارة','department','dept']
+};
+Object.keys(ECOLN).forEach(k=>ECOLN[k]=ECOLN[k].map(nrm));
+let IMPE=[];
+function openImportEmps(){
+  if(!S.isAdmin)return;
+  layer(`<h3>👥 استيراد الموظفين من Excel</h3>
+  <p class="muted" style="font-size:13px">ملف Excel (xlsx / xls) أو CSV، والصف الأول عناوين الأعمدة.<br>المطلوب: <b>الاسم</b>. الاختياري: الهاتف، الرقم الوظيفي، القسم.<br>الموظف الموجود مسبقاً يُعرف بالرقم الوظيفي (أو بالاسم إن لم يوجد رقم).<br>💡 نسّق عمودي الهاتف والرقم الوظيفي كـ «نص» حتى لا تضيع الأصفار من بدايتها.</p>
+  <button class="btn gray" onclick="empTemplate()">⬇️ تنزيل قالب Excel جاهز</button>
+  <input type="file" class="inp" accept=".xlsx,.xls,.csv" onchange="readImportEmps(this)">
+  <div id="impe"></div><button class="btn gray" onclick="cl(this)">إغلاق</button>`);
+}
+function empTemplate(){
+  if(typeof XLSX==='undefined')return toast('مكتبة Excel غير محمّلة');
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet([{'الاسم':'أحمد محمد','الهاتف':'91234567','الرقم الوظيفي':'1001','القسم':'المبيعات'}]),'الموظفون');
+  XLSX.writeFile(wb,'employees-template.xlsx');
+}
+async function readImportEmps(inp){
+  const f=inp.files[0];if(!f)return;
+  if(typeof XLSX==='undefined')return toast('مكتبة Excel غير محمّلة (تحتاج إنترنت)');
+  const box=inp.closest('.ov').querySelector('#impe');box.innerHTML='<p class="muted">جاري القراءة…</p>';
+  let raw;
+  try{
+    const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{type:'array'});
+    raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  }catch(e){box.innerHTML='';return toast('❌ تعذر قراءة الملف')}
+  raw=raw.filter(r=>Object.values(r).some(v=>String(v).trim()!==''));
+  if(!raw.length){box.innerHTML='<p class="muted">الملف فارغ</p>';return}
+  const map={};
+  Object.keys(raw[0]).forEach(h=>{const n=nrm(h);for(const k in ECOLN)if(map[k]==null&&ECOLN[k].includes(n)){map[k]=h;break}});
+  if(map.name==null){
+    box.innerHTML=`<p style="color:#dc2626">❌ لم أجد عمود «الاسم». الأعمدة الموجودة: ${Object.keys(raw[0]).map(esc).join('، ')}</p>`;return}
+  const byJob=new Map(),byName=new Map(),seen=new Set();
+  Store.data.employees.forEach(e=>{if(e.jobId)byJob.set(norm(e.jobId),e);byName.set(norm(e.name),e)});
+  const s=(r,k)=>map[k]==null?'':String(r[map[k]]??'').trim();
+  IMPE=[];
+  raw.forEach((r,i)=>{
+    const it={n:i+2,name:s(r,'name'),phone:s(r,'phone'),job:s(r,'job'),dept:s(r,'dept')};
+    const key=it.job?'j'+norm(it.job):'n'+norm(it.name);
+    if(!it.name){it.state='bad';it.why='الاسم فارغ'}
+    else if(seen.has(key)){it.state='bad';it.why='مكرر داخل الملف'}
+    else{seen.add(key);const o=(it.job&&byJob.get(norm(it.job)))||byName.get(norm(it.name));if(o){it.state='dup';it.old=o}else it.state='new'}
+    IMPE.push(it);
+  });
+  paintImportEmps(box);
+}
+function paintImportEmps(box){
+  const n=c=>IMPE.filter(x=>x.state===c).length,bad=IMPE.filter(x=>x.state==='bad'),lbl={new:'✅ جديد',dup:'🔁 موجود',bad:'❌ مرفوض'};
+  box.innerHTML=`<div class="card"><div class="kv"><span>✅ موظفون جدد</span><b>${n('new')}</b></div><div class="kv"><span>🔁 موجودون مسبقاً</span><b>${n('dup')}</b></div><div class="kv"><span>❌ صفوف غير صالحة</span><b>${bad.length}</b></div></div>
+  ${bad.length?`<div class="card" style="font-size:12px;color:#dc2626">${bad.slice(0,8).map(x=>`صف ${x.n}: ${x.why}`).join('<br>')}${bad.length>8?'<br>…':''}</div>`:''}
+  ${n('dup')?`<label>الموظفون الموجودون مسبقاً:</label>
+  <label style="display:block;color:inherit"><input type="radio" name="emode" value="skip" checked> تخطيهم (لا تغيير)</label>
+  <label style="display:block;color:inherit"><input type="radio" name="emode" value="update"> تحديث بياناتهم (الاسم، الهاتف، الرقم الوظيفي، القسم)</label>`:''}
+  <div style="overflow-x:auto"><table class="t"><tr><th>صف</th><th>الاسم</th><th>الرقم الوظيفي</th><th>القسم</th><th>النتيجة</th></tr>${IMPE.slice(0,6).map(x=>`<tr><td>${x.n}</td><td>${esc(x.name)}</td><td>${esc(x.job)}</td><td>${esc(x.dept)}</td><td>${lbl[x.state]}</td></tr>`).join('')}</table></div>
+  <p class="muted" style="font-size:12px">معاينة أول 6 صفوف من ${IMPE.length}</p>
+  ${n('new')+n('dup')?`<button class="btn" style="--c:#16a34a" onclick="doImportEmps(this)">✅ تنفيذ الاستيراد</button>`:''}`;
+}
+function doImportEmps(b){
+  if(!S.isAdmin)return;
+  const el=b.closest('.ov'),r=el.querySelector('input[name=emode]:checked'),mode=r?r.value:'skip';
+  let added=0,upd=0,skip=0;
+  Store.batch(()=>{
+    IMPE.forEach(it=>{
+      if(it.state==='bad')return;
+      if(it.state==='dup'){
+        if(mode!=='update'){skip++;return}
+        const o=it.old;
+        Store.put('employees',{...o,name:it.name,phone:it.phone||o.phone||'',jobId:it.job||o.jobId||'',dept:it.dept||o.dept||''});
+        upd++;return;
+      }
+      Store.put('employees',{id:uid(),name:it.name,phone:it.phone,jobId:it.job,dept:it.dept});added++;
+    });
+  });
+  closeLayer(el);toast(`تم: ${added} جديد، ${upd} محدّث، ${skip} متخطى`);
+}
+
+/* ---------- الموظفون ---------- */
+const held=e=>Store.data.devices.filter(d=>d.status==='assigned'&&(d.receiverId===e.id||(!d.receiverId&&d.receiverName===e.name)));
+function empsHTML(){
+  const E=Store.data.employees.slice().sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  const DS=[...deptStats()];
+  return`<div class="row"><h3 class="grow">👥 الموظفون (${E.length})</h3>${S.isAdmin?'<button class="btn sm gray" onclick="openImportEmps()">📥 Excel</button><button class="btn sm" onclick="openEmpForm(\'\')">＋ موظف</button>':''}</div>`+
+  (DS.length?`<div class="card"><b>🏢 الأقسام</b>${DS.map(([k,o])=>`<div class="kv"><span style="color:inherit">${esc(k)}<small>${o.emps} موظف</small></span><b style="color:${o.n?ST.assigned.color:'#94a3b8'}">${o.n} جهاز مستلم</b></div>`).join('')}</div>`:'')+
+  (E.map(e=>{const n=held(e).length;return`<div class="card row" style="cursor:pointer" onclick="openEmp('${e.id}')"><div class="ico">👤</div><div class="grow"><b>${esc(e.name)}</b><small>${esc(e.jobId)} ${esc(e.dept)} ${esc(e.phone)}</small></div><span class="badge" style="background:${n?ST.assigned.color:'#94a3b8'}">${n} جهاز</span></div>`}).join('')||'<p class="muted c">لا يوجد موظفون</p>');
+}
+function openEmp(id){
+  const e=Store.data.employees.find(x=>x.id===id);if(!e)return;const H=held(e);
+  layer(`<h3>👤 ${esc(e.name)}</h3><div class="kv"><span>الهاتف</span><span>${esc(e.phone)}</span></div><div class="kv"><span>الرقم الوظيفي</span><span>${esc(e.jobId)}</span></div><div class="kv"><span>القسم</span><span>${esc(e.dept)}</span></div>
+  <b>الأجهزة التي بحوزته (${H.length})</b>${H.map(d=>cardHTML(d)).join('')||'<p class="muted">لا يوجد</p>'}
+  <button class="btn gray" onclick="printCustody('${id}')">🖨️ كشف عهدة</button>
+  ${S.isAdmin?`<button class="btn" onclick="openEmpForm('${id}',this)">✏️ تعديل</button><button class="btn" style="--c:#dc2626" onclick="delEmp('${id}',this)">🗑️ حذف</button>`:''}
+  <button class="btn gray" onclick="cl(this)">إغلاق</button>`);
+}
+function openEmpForm(id,b){
+  if(b)cl(b);const e=id?Store.data.employees.find(x=>x.id===id):{};
+  layer(`<h3>${id?'تعديل موظف':'إضافة موظف'}</h3><input id="e_name" class="inp" placeholder="الاسم *" value="${esc(e.name)}"><input id="e_phone" class="inp" type="tel" placeholder="الهاتف" value="${esc(e.phone)}"><input id="e_job" class="inp" placeholder="الرقم الوظيفي" value="${esc(e.jobId)}"><input id="e_dept" class="inp" placeholder="القسم" value="${esc(e.dept)}">
+  <button class="btn" onclick="saveEmp('${id}',this)">حفظ</button><button class="btn gray" onclick="cl(this)">إلغاء</button>`);
+}
+function saveEmp(id,b){if(!S.isAdmin)return;const el=b.closest('.ov'),g=s=>el.querySelector(s).value.trim(),name=g('#e_name');if(!name)return toast('الاسم مطلوب');
+  Store.put('employees',{id:id||uid(),name,phone:g('#e_phone'),jobId:g('#e_job'),dept:g('#e_dept')});closeLayer(el);toast('تم الحفظ ✔')}
+function delEmp(id,b){if(!S.isAdmin)return;const e=Store.data.employees.find(x=>x.id===id);if(held(e).length)return toast('لا يمكن الحذف: بحوزته أجهزة');if(!confirm('حذف الموظف؟'))return;Store.del('employees',id);cl(b)}
+function printCustody(id){
+  const e=Store.data.employees.find(x=>x.id===id);
+  printHTML('كشف عهدة',`<h2>كشف عهدة — ${esc(e.name)}</h2><p>الرقم الوظيفي: ${esc(e.jobId)} | القسم: ${esc(e.dept)}</p><table><tr><th>الفئة</th><th>الموديل</th><th>السيريال</th><th>تاريخ الاستلام</th></tr>${held(e).map(d=>`<tr><td>${esc(cat(d.categoryId).name)}</td><td>${esc(d.model)}</td><td>${esc(d.serial)}</td><td>${fmt(d.statusDate)}</td></tr>`).join('')}</table><br><br><p>توقيع الموظف: ................</p>`);
+}
+
+/* ---------- الجرد (بإدخال السيريال أو قارئ باركود خارجي) ---------- */
+const activeAudit=()=>Store.data.audits.find(a=>!a.closedAt);
+function auditHTML(){
+  const A=Store.data.audits.slice().sort((a,b)=>b.startedAt-a.startedAt),act=activeAudit(),ad=S.isAdmin;
+  if(!act)return`<div class="row"><h3 class="grow">✅ الجرد الدوري</h3>${ad?'<button class="btn sm" onclick="startAudit()">▶ بدء جرد جديد</button>':''}</div>`+
+    (A.map(a=>`<div class="card" style="cursor:pointer" onclick="printAudit('${a.id}')"><b>جرد ${fmt(a.startedAt)}</b><small>تم التحقق: ${a.found.length} | مفقود: ${(a.missing||[]).length} — اضغط للطباعة</small></div>`).join('')||'<p class="muted c">لا توجد عمليات جرد سابقة</p>');
+  return`<div class="card"><b>🔎 جرد جارٍ — بدأ ${fmt(act.startedAt)}</b><div id="aprog"></div>
+  ${ad?`<input id="au_in" class="inp" autocomplete="off" placeholder="⌨️ اكتب السيريال (أو امسحه بقارئ باركود) ثم Enter" onkeydown="if(event.key==='Enter')auditAdd(this)">
+  <button class="btn" style="--c:#dc2626" onclick="finishAudit('${act.id}')">⏹ إنهاء الجرد وإصدار التقرير</button>`:'<p class="muted">يديره الأدمن</p>'}</div><div id="alist"></div>`;
+}
+function paintAudit(){
+  const act=activeAudit();if(!act||!$('#aprog'))return;
+  const f=new Set(act.found),ad=S.isAdmin,D=Store.data.devices.slice().sort((a,b)=>(f.has(a.id)-f.has(b.id))||String(a.model).localeCompare(String(b.model))),pct=D.length?Math.round(f.size/D.length*100):0;
+  $('#aprog').innerHTML=`<div style="background:#e2e8f0;border-radius:99px;height:12px;margin:8px 0"><div style="width:${pct}%;background:#16a34a;height:12px;border-radius:99px"></div></div><div>تم التحقق: ${f.size} من ${D.length} (${pct}%)</div>`;
+  $('#alist').innerHTML=D.map(d=>`<div class="card row" style="cursor:pointer;opacity:${f.has(d.id)?.6:1}" onclick="${ad?`toggleFound('${act.id}','${d.id}')`:''}"><span class="ico">${f.has(d.id)?'✅':'⬜'}</span><div class="grow"><b>${esc(d.model)}</b><small>${esc(d.serial)}</small></div></div>`).join('');
+}
+function startAudit(){if(!confirm('بدء جرد جديد؟'))return;Store.put('audits',{id:uid(),startedAt:Date.now(),by:S.userLabel,found:[],closedAt:null,missing:[]})}
+function toggleFound(aid,did){const a=Store.data.audits.find(x=>x.id===aid),f=a.found.includes(did)?a.found.filter(x=>x!==did):[...a.found,did];Store.put('audits',{...a,found:f})}
+function auditAdd(inp){
+  const v=inp.value.trim();if(!v)return;const act=activeAudit(),d=findDev(v);inp.value='';
+  if(!act)return;
+  if(!d)return toast('❓ غير مسجل: '+v);
+  if(act.found.includes(d.id))return toast('سبق التحقق منه: '+d.model);
+  Store.put('audits',{...act,found:[...act.found,d.id]});toast('✔ '+d.model);inp.focus();
+}
+function finishAudit(aid){
+  const a=Store.data.audits.find(x=>x.id===aid);if(!a||!confirm('إنهاء الجرد وإصدار التقرير؟'))return;
+  const missing=Store.data.devices.filter(d=>!a.found.includes(d.id)).map(d=>({id:d.id,model:d.model,serial:d.serial}));
+  const n={...a,closedAt:Date.now(),missing};Store.put('audits',n);printAuditObj(n);
+}
+function printAudit(id){const a=Store.data.audits.find(a=>a.id===id);if(a)printAuditObj(a)}
+function printAuditObj(a){
+  const missing=a.missing||[];
+  printHTML('تقرير الجرد',`<h2>تقرير الجرد</h2><p>البداية: ${fmt(a.startedAt)} | النهاية: ${fmt(a.closedAt)}<br>تم التحقق: ${a.found.length} | مفقود: ${missing.length}</p><h3>الأجهزة المفقودة</h3><table><tr><th>الموديل</th><th>السيريال</th></tr>${missing.map(m=>`<tr><td>${esc(m.model)}</td><td>${esc(m.serial)}</td></tr>`).join('')||'<tr><td colspan=2>لا يوجد</td></tr>'}</table>`);
+}
+
+/* ---------- المستخدمون ---------- */
+function usersCard(){
+  const U=Store.data.users||[];
+  return`<div class="card"><b>🔑 المستخدمون والصلاحيات</b><p class="muted" style="font-size:13px">👑 أدمن: تعديل كامل &nbsp; 🧑‍💼 مشغّل: تسليم واستلام فقط &nbsp; 👁️ مشاهد: عرض فقط</p>`+
+  U.map(u=>`<div class="kv"><span style="color:inherit">${u.role==='admin'?'👑':u.role==='operator'?'🧑‍💼':'👁️'} ${esc(u.name)}<small>${esc(u.email)}</small></span><span><button class="btn sm gray" style="margin:0;padding:4px 10px" onclick="resetUserPw('${u.id}')" title="كلمة المرور">🔑</button> <button class="btn sm" style="--c:#dc2626;margin:0;padding:4px 10px" onclick="delUser('${u.id}')">🗑️</button></span></div>`).join('')+
+  `<button class="btn sm" style="margin-top:8px" onclick="openUserForm()">＋ إضافة مستخدم</button></div>`;
+}
+function openUserForm(){
+  const cloud=!!FIREBASE_CONFIG;
+  layer(`<h3>➕ إضافة مستخدم</h3><input id="u_name" class="inp" placeholder="الاسم *">
+  <input id="u_em" class="inp" ${cloud?'type="email" inputmode="email"':''} placeholder="${cloud?'البريد الإلكتروني *':'اسم المستخدم *'}" autocapitalize="none">
+  <input id="u_pw" class="inp" placeholder="كلمة المرور (${cloud?6:4} أحرف على الأقل) *" autocomplete="off">
+  <label>الصلاحية</label><select id="u_role"><option value="viewer">👁️ مشاهد (عرض فقط)</option><option value="operator">🧑‍💼 مشغّل (تسليم واستلام فقط)</option><option value="admin">👑 أدمن (تعديل كامل)</option></select>
+  <button class="btn" onclick="doAddUser(this)">حفظ</button><button class="btn gray" onclick="cl(this)">إلغاء</button>`);
+}
+function addUserMsg(e){
+  const c=(e&&e.code)||'';
+  if(c==='exists')return'اسم المستخدم موجود مسبقاً';
+  if(c==='exists-pw')return'هذا البريد مسجّل مسبقاً بكلمة مرور مختلفة';
+  if(c.includes('weak-password'))return'كلمة المرور ضعيفة (6 أحرف على الأقل)';
+  if(c.includes('invalid-email'))return'البريد الإلكتروني غير صالح';
+  return authMsg(e);
+}
+async function doAddUser(b){
+  const el=b.closest('.ov'),g=s=>el.querySelector(s).value.trim(),name=g('#u_name'),em=g('#u_em').toLowerCase(),pw=g('#u_pw'),role=g('#u_role'),min=FIREBASE_CONFIG?6:4;
+  if(!name||!em)return toast('الاسم والبريد / المستخدم مطلوبان');
+  if(pw.length<min)return toast(`كلمة المرور ${min} أحرف على الأقل`);
+  b.disabled=true;
+  try{await Store.addUser(name,em,pw,role);closeLayer(el);toast('تمت إضافة المستخدم ✔')}
+  catch(e){b.disabled=false;toast('❌ '+addUserMsg(e))}
+}
+async function resetUserPw(id){
+  const u=Store.data.users.find(x=>x.id===id);if(!u)return;
+  if(FIREBASE_CONFIG){if(!confirm('إرسال رابط تغيير كلمة المرور إلى '+u.email+'؟'))return;
+    try{await Store.resetPw(u.email);toast('✅ تم إرسال الرابط')}catch(e){toast('❌ '+authMsg(e))}return}
+  const p=prompt('كلمة المرور الجديدة لـ '+u.name+' (4 أحرف على الأقل)');if(!p||p.length<4)return;
+  await Store.setPass(id,p);toast('تم التغيير ✔');
+}
+function delUser(id){
+  const U=Store.data.users,u=U.find(x=>x.id===id);if(!u)return;
+  if(id===S.user.id)return toast('لا يمكنك حذف حسابك الحالي');
+  if(!FIREBASE_CONFIG&&u.role==='admin'&&U.filter(x=>x.role==='admin').length<2)return toast('لا يمكن حذف آخر أدمن');
+  if(!confirm(`حذف المستخدم ${u.name}؟ لن يستطيع الدخول بعد ذلك.`))return;
+  Store.delUser(id);toast('تم سحب صلاحية المستخدم');
+}
+async function changeMyPass(){
+  if(FIREBASE_CONFIG){if(!confirm('إرسال رابط تغيير كلمة المرور إلى '+S.user.email+'؟'))return;
+    try{await Store.resetPw(S.user.email);toast('✅ تم إرسال الرابط إلى بريدك')}catch(e){toast('❌ '+authMsg(e))}return}
+  const p=prompt('كلمة المرور الجديدة (4 أحرف على الأقل)');if(!p||p.length<4)return;
+  await Store.setPass(S.user.id,p);toast('تم التغيير ✔');
+}
+
+/* ---------- الإعدادات ---------- */
+function settingsHTML(){
+  const s=Store.data.settings||{},ad=S.isAdmin,cloud=!!FIREBASE_CONFIG,dis=ad?'':'disabled';
+  return`<div class="card"><b>👤 حسابي</b>
+    <div class="kv"><span>الاسم</span><span>${esc(S.user.name)}</span></div>
+    <div class="kv"><span>${cloud?'البريد':'المستخدم'}</span><span>${esc(S.user.email)}</span></div>
+    <div class="kv"><span>الصلاحية</span><span>${ad?'👑 أدمن':S.canOp?'🧑‍💼 مشغّل (تسليم واستلام)':'👁️ مشاهد (عرض فقط)'}</span></div>
+    <div class="kv"><span>الوضع</span><span>${cloud?'☁️ سحابي':'💾 محلي'}</span></div>
+    <button class="btn gray" onclick="changeMyPass()">🔑 تغيير كلمة المرور</button>
+    <button class="btn" style="--c:#dc2626" onclick="logout()">🚪 تسجيل الخروج</button></div>
+  ${ad?usersCard():''}
+  ${ad?`<div class="card"><b>🗂️ فئات الأجهزة</b>${getCats().map(c=>`<div class="kv"><span>${c.icon} ${esc(c.name)} (${Store.data.devices.filter(d=>d.categoryId===c.id).length})</span>${ad?`<button class="btn sm gray" style="margin:0;padding:4px 10px" onclick="delCat('${c.id}')">حذف</button>`:''}</div>`).join('')}
+    ${ad?'<button class="btn sm" onclick="newCat()">＋ إضافة فئة جديدة (جهاز لوحي، شاشة…)</button>':''}</div>`:''}
+  ${ad?`<div class="card"><b>🔔 حدود التنبيهات (بالأيام)</b>
+    <label>الصيانة أطول من</label><input id="s_m" class="inp" type="number" value="${s.maintDays||14}" ${dis}>
+    <label>جهاز مع موظف أطول من</label><input id="s_a" class="inp" type="number" value="${s.assignDays||90}" ${dis}>
+    <label>التنبيه قبل انتهاء الضمان بـ</label><input id="s_w" class="inp" type="number" value="${s.warnDays||30}" ${dis}>
+    ${ad?'<button class="btn sm" onclick="saveSettings()">حفظ</button>':''}</div>`:''}
+  ${ad?`<div class="card"><b>📥 استيراد وتصدير</b><button class="btn" style="--c:#16a34a" onclick="openImport()">📥 استيراد أجهزة من Excel</button><button class="btn" style="--c:#16a34a" onclick="openImportEmps()">👥 استيراد موظفين من Excel</button><button class="btn gray" onclick="exportXLSX()">📗 تصدير Excel</button></div>
+  <div class="card"><b>💾 النسخ الاحتياطي</b><button class="btn gray" onclick="backup()">⬇️ تنزيل نسخة احتياطية (JSON)</button>
+    <label>استعادة من ملف</label><input type="file" accept=".json" class="inp" onchange="restore(this)"></div>`:''}
+  <div class="card"><b>📲 التثبيت كتطبيق</b><p class="muted">أندرويد: قائمة المتصفح ← تثبيت التطبيق.<br>آيفون: Safari ← مشاركة ← إضافة إلى الشاشة الرئيسية.<br>ويندوز: أيقونة التثبيت في شريط عنوان Chrome/Edge.</p></div>`;
+}
+function saveSettings(){Store.saveSettings({maintDays:+$('#s_m').value||14,assignDays:+$('#s_a').value||90,warnDays:+$('#s_w').value||30});toast('تم الحفظ ✔')}
+async function backup(){toast('جاري التجهيز…');const o=await Store.exportAll();download('devices-backup-'+new Date().toISOString().slice(0,10)+'.json',new Blob([JSON.stringify(o)],{type:'application/json'}))}
+async function restore(inp){
+  const f=inp.files[0];if(!f)return;
+  if(!confirm('استعادة البيانات؟ سيتم دمجها مع الحالية.')){inp.value='';return}
+  try{const j=JSON.parse(await f.text());
+    Store.batch(()=>{
+      for(const col of['categories','employees','devices','audits','logs'])for(const o of j[col]||[])if(o.id)Store.put(col,o);
+      if(j.settings)Store.saveSettings(j.settings);
+    });
+    toast('تمت الاستعادة ✔')}catch(e){toast('❌ ملف غير صالح')}
+  inp.value='';
+}
+
+/* ---------------- التشغيل ---------------- */
+Store=FIREBASE_CONFIG?FB:LS;
+Store.init(refresh);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
